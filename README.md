@@ -25,8 +25,8 @@ kasir-jeils/
 │   ├── style.css       # Variabel warna kustom, animasi toast/modal, styling scrollbar & responsif
 │   └── print.css       # Stylesheet khusus @media print untuk cetak struk thermal (58mm/80mm)
 └── js/
-    ├── config.js       # Konstanta aplikasi, 11 menu default warung soto, dan 2 transaksi demo awal
-    ├── storage.js      # Layer manajemen localStorage (CRUD menu, CRUD transaksi, reset data demo)
+    ├── config.js       # Konstanta aplikasi dan 11 menu default warung soto
+    ├── storage.js      # Layer manajemen localStorage (CRUD menu, CRUD transaksi, QRIS)
     ├── utils.js        # Helper format Rupiah, waktu WIB real-time, generator ID transaksi, toast
     ├── export.js       # Modul ekspor laporan ke Excel (.xlsx via SheetJS) dan CSV (.csv)
     ├── ui.js           # Rendering DOM untuk katalog, keranjang, tabel menu, riwayat, & modal struk
@@ -40,5 +40,4 @@ kasir-jeils/
 - **Kelola Menu:** tambah menu baru, edit nama/kategori/harga, ubah status (`Tersedia` / `Habis`), dan hapus menu dengan dialog konfirmasi.
 - **Riwayat & Laporan:** ringkasan omzet, jumlah transaksi, rata-rata per struk, pemisahan Tunai dan QRIS, filter periode (`Hari Ini`, `Semua Tanggal`, `Pilih Tanggal`), filter pembayaran, pencarian transaksi, cetak ulang struk, dan hapus transaksi.
 - **Ekspor Laporan:** unduh laporan sesuai filter aktif ke format Excel (`.xlsx` via SheetJS) atau CSV (`.csv` dengan UTF-8 BOM agar kolom rapi di Microsoft Excel).
-- **Reset Data Demo:** pulihkan 11 menu default dan 2 transaksi demo awal kapan saja.
 - **Responsif & Aksesibel:** tata letak menyesuaikan HP (dengan drawer keranjang dari bawah), tablet, dan desktop; mendukung navigasi keyboard (`Tab`, `Enter`, `Space`, `Escape`).

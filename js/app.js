@@ -663,7 +663,7 @@ window.KasirJeils = window.KasirJeils || {};
       resetDefaultMenuBtn.addEventListener("click", function () {
         openConfirmModal(
           "Pulihkan Menu Default?",
-          "Daftar menu akan dikembalikan ke 11 menu soto bawaan demo.",
+          "Daftar menu akan dikembalikan ke 11 menu soto default.",
           function () {
             state.menus = app.storage.resetMenus();
             app.ui.renderManageMenu(state.menus);
@@ -710,7 +710,7 @@ window.KasirJeils = window.KasirJeils || {};
       });
     }
 
-    // History filter, export & reset demo
+    // History filter & export
     const dateFilter = document.getElementById("history-date-filter");
     if (dateFilter) {
       dateFilter.addEventListener("change", function () {
@@ -731,28 +731,6 @@ window.KasirJeils = window.KasirJeils || {};
       csvBtn.addEventListener("click", function () {
         const res = app.exporter.exportToCSV(getFilteredTransactions(), getSelectedDate());
         app.utils.showToast(res.message, res.ok ? "success" : "error");
-      });
-    }
-
-    const resetDemoBtn = document.getElementById("btn-reset-demo");
-    if (resetDemoBtn) {
-      resetDemoBtn.addEventListener("click", function () {
-        openConfirmModal(
-          "Reset Data Demo?",
-          "Menu dan riwayat transaksi akan dikembalikan ke data awal demo (2 contoh transaksi hari ini).",
-          function () {
-            const restored = app.storage.resetDemoData();
-            state.menus = restored.menus;
-            state.transactions = restored.transactions;
-            if (dateFilter) dateFilter.value = app.utils.getTodayDateString();
-            clearCart();
-            app.ui.renderManageMenu(state.menus);
-            app.ui.renderPosMenu(state.menus, state.cart, state.currentCategory, state.searchQuery);
-            app.ui.updateHeaderStats(state.transactions);
-            app.ui.renderHistory(getFilteredTransactions());
-            app.utils.showToast("Data demo berhasil direset!", "success");
-          }
-        );
       });
     }
 

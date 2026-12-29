@@ -39,44 +39,4 @@ window.KasirJeils = window.KasirJeils || {};
     if (category === "Minuman") return "bg-jeilBlue-100 text-jeilBlue-700";
     return "bg-amber-100 text-amber-800";
   };
-
-  app.buildDefaultTransactions = function buildDefaultTransactions() {
-    const today = app.utils.getTodayDateString();
-    return [
-      {
-        id: "tx_demo_2",
-        txNumber: "JL-002",
-        date: today,
-        time: "12:15",
-        items: [
-          { id: "s2", name: "Soto Daging Sapi", price: 22000, qty: 1 },
-          { id: "t1", name: "Nasi Putih", price: 5000, qty: 1 },
-          { id: "d2", name: "Es Jeruk Peras", price: 7000, qty: 1 }
-        ],
-        totalItems: 3,
-        total: 34000,
-        method: "QRIS",
-        paid: 34000,
-        change: 0,
-        note: "Kuah dipisah"
-      },
-      {
-        id: "tx_demo_1",
-        txNumber: "JL-001",
-        date: today,
-        time: "11:30",
-        items: [
-          { id: "s1", name: "Soto Ayam Lamongan", price: 15000, qty: 2 },
-          { id: "t2", name: "Sate Telur Puyuh", price: 4000, qty: 2 },
-          { id: "d1", name: "Es Teh Manis", price: 5000, qty: 2 }
-        ],
-        totalItems: 6,
-        total: 48000,
-        method: "Tunai",
-        paid: 50000,
-        change: 2000,
-        note: "1 tanpa seledri, 1 pedas"
-      }
-    ];
-  };
 })(window.KasirJeils);

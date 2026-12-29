@@ -53,7 +53,7 @@ window.KasirJeils = window.KasirJeils || {};
       storageAvailable = checkStorage();
       if (!storageAvailable) {
         fallback.menus = clone(app.DEFAULT_MENUS);
-        fallback.transactions = app.buildDefaultTransactions();
+        fallback.transactions = [];
         return {
           ok: false,
           error: "Penyimpanan browser (localStorage) tidak tersedia. Perubahan hanya berlaku selama tab ini terbuka."
@@ -63,8 +63,16 @@ window.KasirJeils = window.KasirJeils || {};
       if (!Array.isArray(readKey(keys.MENU))) {
         writeKey(keys.MENU, app.DEFAULT_MENUS);
       }
-      if (!Array.isArray(readKey(keys.TRANSACTIONS))) {
-        writeKey(keys.TRANSACTIONS, app.buildDefaultTransactions());
+      const existingTx = readKey(keys.TRANSACTIONS);
+      if (!Array.isArray(existingTx)) {
+        writeKey(keys.TRANSACTIONS, []);
+      } else {
+        const cleanedTx = existingTx.filter(function (tx) {
+          return tx && tx.id !== "tx_demo_1" && tx.id !== "tx_demo_2";
+        });
+        if (cleanedTx.length !== existingTx.length) {
+          writeKey(keys.TRANSACTIONS, cleanedTx);
+        }
       }
       return { ok: true, error: "" };
     },
@@ -92,9 +100,8 @@ window.KasirJeils = window.KasirJeils || {};
       if (!storageAvailable) return clone(fallback.transactions || []);
       const data = readKey(keys.TRANSACTIONS);
       if (!Array.isArray(data)) {
-        const defaults = app.buildDefaultTransactions();
-        writeKey(keys.TRANSACTIONS, defaults);
-        return defaults;
+        writeKey(keys.TRANSACTIONS, []);
+        return [];
       }
       return data;
     },
@@ -160,14 +167,6 @@ window.KasirJeils = window.KasirJeils || {};
       const defaults = clone(app.DEFAULT_MENUS);
       this.saveMenus(defaults);
       return defaults;
-    },
-
-    resetDemoData() {
-      const defaults = clone(app.DEFAULT_MENUS);
-      const defaultTx = app.buildDefaultTransactions();
-      this.saveMenus(defaults);
-      this.saveTransactions(defaultTx);
-      return { menus: defaults, transactions: defaultTx };
     }
   };
 })(window.KasirJeils);
