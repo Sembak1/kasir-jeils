@@ -1,0 +1,50 @@
+@media print {
+  @page {
+    margin: 0;
+    size: auto;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  #receipt-modal {
+    position: static !important;
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  #receipt-print-area,
+  #receipt-print-area * {
+    visibility: visible;
+  }
+
+  #receipt-print-area {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 58mm;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 4mm 3mm;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: "Courier New", Courier, monospace;
+  }
+
+  #receipt-print-area.paper-80mm {
+    width: 80mm;
+    padding: 5mm 4mm;
+  }
+}
