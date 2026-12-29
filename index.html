@@ -189,7 +189,7 @@
         <!-- Kolom Kanan: Panel Keranjang (Desktop) / Drawer (Mobile) -->
         <aside id="cart-panel" aria-label="Keranjang pesanan"
           class="lg:col-span-4 lg:sticky lg:top-24 fixed inset-0 z-40 lg:z-auto hidden lg:block bg-slate-900/50 lg:bg-transparent backdrop-blur-sm lg:backdrop-blur-none transition-opacity">
-          <div class="absolute bottom-0 left-0 right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-full sm:max-w-xl lg:static lg:translate-x-0 lg:max-w-none bg-white rounded-t-3xl lg:rounded-2xl shadow-2xl lg:shadow-sm border border-slate-200/80 flex flex-col max-h-[92dvh] lg:max-h-[calc(100dvh-7rem)] overflow-hidden">
+          <div class="sheet-card absolute bottom-0 left-0 right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-full sm:max-w-xl lg:static lg:translate-x-0 lg:max-w-none bg-white rounded-t-3xl lg:rounded-2xl shadow-2xl lg:shadow-sm border border-slate-200/80 flex flex-col overflow-hidden">
 
             <!-- Header Keranjang -->
             <div class="bg-jeilBlue-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
@@ -216,7 +216,7 @@
               <div id="cart-items-container" class="p-4 space-y-3 min-h-[96px]"></div>
 
               <!-- Area Ringkasan & Pembayaran -->
-              <div class="border-t border-slate-200 bg-slate-50/80 p-4 space-y-3 pb-6">
+              <div class="border-t border-slate-200 bg-slate-50/80 p-4 space-y-3 pb-10">
               <div>
                 <label for="order-note-input" class="block text-xs font-semibold text-slate-600 mb-1">
                   <i class="fa-regular fa-note-sticky text-jeilOrange-500 mr-1" aria-hidden="true"></i>Catatan Pesanan (Opsional)
@@ -615,9 +615,9 @@
   </div>
 
   <!-- Modal Pengaturan QRIS Dinamis -->
-  <div id="qris-setup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto no-print" role="dialog" aria-modal="true" aria-labelledby="qris-setup-title">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden animate-slide-up my-auto max-h-[92dvh] flex flex-col">
-      <div class="bg-jeilBlue-900 text-white px-5 py-4 flex items-center justify-between gap-2">
+  <div id="qris-setup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="qris-setup-title">
+    <div class="modal-card bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden animate-slide-up flex flex-col">
+      <div class="bg-jeilBlue-900 text-white px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
         <h3 id="qris-setup-title" class="font-bold text-base flex items-center gap-2">
           <i class="fa-solid fa-qrcode text-jeilOrange-400" aria-hidden="true"></i>
           <span>Pengaturan QRIS Dinamis</span>
@@ -628,7 +628,7 @@
         </button>
       </div>
 
-      <div class="p-5 space-y-4 overflow-y-auto">
+      <div class="modal-scroll p-4 sm:p-5 space-y-3 sm:space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-jeilBlue-900 space-y-1">
           <p class="font-bold">Cara mengambil teks QRIS statis:</p>
           <p class="text-slate-600 leading-relaxed">
@@ -651,36 +651,36 @@
         </div>
 
         <div id="qris-setup-feedback" class="hidden rounded-xl px-3 py-2 text-xs font-semibold"></div>
+      </div>
 
-        <div class="flex items-center gap-2 pt-1">
-          <button type="button" id="btn-remove-qris"
-            class="hidden px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition min-h-[42px]">
-            Hapus
-          </button>
-          <button type="button" id="btn-cancel-qris-setup"
-            class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition min-h-[42px]">
-            Batal
-          </button>
-          <button type="button" id="btn-save-qris"
-            class="flex-1 py-2.5 rounded-xl bg-jeilOrange-500 hover:bg-jeilOrange-600 text-white text-xs font-bold shadow-md shadow-jeilOrange-500/20 transition min-h-[42px]">
-            Simpan QRIS
-          </button>
-        </div>
+      <div class="border-t border-slate-100 bg-white px-4 sm:px-5 py-3 flex items-center gap-2 shrink-0">
+        <button type="button" id="btn-remove-qris"
+          class="hidden px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition min-h-[42px]">
+          Hapus
+        </button>
+        <button type="button" id="btn-cancel-qris-setup"
+          class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition min-h-[42px]">
+          Batal
+        </button>
+        <button type="button" id="btn-save-qris"
+          class="flex-1 py-2.5 rounded-xl bg-jeilOrange-500 hover:bg-jeilOrange-600 text-white text-xs font-bold shadow-md shadow-jeilOrange-500/20 transition min-h-[42px]">
+          Simpan QRIS
+        </button>
       </div>
     </div>
   </div>
 
   <!-- Modal Layar QRIS Besar untuk Pelanggan -->
-  <div id="qris-display-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4 overflow-y-auto no-print" role="dialog" aria-modal="true" aria-labelledby="qris-display-title">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full overflow-hidden animate-slide-up my-auto text-center max-h-[92dvh] flex flex-col">
-      <div class="bg-jeilBlue-900 text-white px-5 py-4">
+  <div id="qris-display-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-sm p-3 sm:p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="qris-display-title">
+    <div class="modal-card bg-white rounded-3xl shadow-2xl max-w-sm w-full overflow-hidden animate-slide-up text-center flex flex-col">
+      <div class="bg-jeilBlue-900 text-white px-5 py-3.5 shrink-0">
         <p class="text-[11px] uppercase tracking-wider text-blue-200 font-semibold">Scan Pembayaran QRIS</p>
         <h3 id="qris-display-title" class="font-extrabold text-lg leading-tight mt-0.5">Merchant QRIS</h3>
         <p id="qris-display-city" class="text-xs text-jeilOrange-300 mt-0.5"></p>
       </div>
 
-      <div class="p-5 sm:p-6 space-y-3 sm:space-y-4 overflow-y-auto">
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 sm:p-4 inline-block">
+      <div class="modal-scroll p-4 sm:p-5 space-y-3 flex-1 min-h-0 overflow-y-auto overscroll-contain">
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 inline-block">
           <div id="qris-modal-box" class="bg-white p-2 rounded-xl shadow-sm"></div>
         </div>
 
@@ -689,17 +689,17 @@
           <p id="qris-display-total" class="text-2xl font-extrabold text-jeilOrange-600 tabular-nums mt-0.5">Rp 0</p>
           <p class="text-[11px] text-slate-500 mt-1">Nominal sudah terisi otomatis. Scan menggunakan e-wallet atau mobile banking.</p>
         </div>
+      </div>
 
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <button type="button" id="btn-close-qris-display"
-            class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition min-h-[44px]">
-            Tutup
-          </button>
-          <button type="button" id="btn-confirm-qris-paid"
-            class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition min-h-[44px]">
-            <i class="fa-solid fa-check mr-1" aria-hidden="true"></i> Dana Masuk
-          </button>
-        </div>
+      <div class="border-t border-slate-100 bg-white px-4 sm:px-5 py-3 grid grid-cols-2 gap-2.5 shrink-0">
+        <button type="button" id="btn-close-qris-display"
+          class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition min-h-[44px]">
+          Tutup
+        </button>
+        <button type="button" id="btn-confirm-qris-paid"
+          class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition min-h-[44px]">
+          <i class="fa-solid fa-check mr-1" aria-hidden="true"></i> Dana Masuk
+        </button>
       </div>
     </div>
   </div>

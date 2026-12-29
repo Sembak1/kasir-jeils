@@ -25,7 +25,30 @@ body {
 #cart-scroll-area {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Fallback vh + dvh untuk Android WebView / APK agar modal & drawer tidak terpotong */
+.sheet-card {
+  max-height: 90vh;
+  max-height: 90dvh;
+}
+
+@media (min-width: 1024px) {
+  .sheet-card {
+    max-height: calc(100vh - 7rem);
+    max-height: calc(100dvh - 7rem);
+  }
+}
+
+.modal-card {
+  max-height: 90vh;
+  max-height: 90dvh;
+}
+
+.modal-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 /* Optimasi khusus HP mode landscape (layar pendek) */
