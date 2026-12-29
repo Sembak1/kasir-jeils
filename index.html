@@ -49,7 +49,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=12">
   <link rel="stylesheet" href="css/print.css" media="print">
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
@@ -245,25 +245,15 @@
 
               <!-- Input Tunai & Nominal Cepat -->
               <div id="cash-payment-section" class="space-y-2">
-                <div class="flex items-center gap-1.5">
-                  <div class="relative flex-1 min-w-0">
-                    <label for="cash-received-input" class="sr-only">Uang diterima (Rupiah)</label>
-                    <span id="cash-unit-prefix" class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">Rp</span>
-                    <input type="text" id="cash-received-input" inputmode="numeric" autocomplete="off"
-                      placeholder="00.000"
-                      class="w-full pl-9 pr-8 py-2 text-base sm:text-sm font-extrabold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-jeilOrange-500 tabular-nums text-right">
-                    <button type="button" id="btn-clear-cash" aria-label="Hapus nominal tunai"
-                      class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-xs">
-                      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                    </button>
-                  </div>
-                  <button type="button" id="btn-cash-500" title="Tambah Rp 500"
-                    class="shrink-0 px-2.5 py-2 bg-jeilBlue-50 hover:bg-jeilBlue-100 text-jeilBlue-900 border border-jeilBlue-200 rounded-xl text-xs font-extrabold transition tabular-nums min-h-[40px]">
-                    +500
-                  </button>
-                  <button type="button" id="btn-cash-thousand" title="Tambah tiga nol (.000)"
-                    class="shrink-0 px-2.5 py-2 bg-jeilOrange-50 hover:bg-jeilOrange-100 text-jeilOrange-700 border border-jeilOrange-200 rounded-xl text-xs font-extrabold transition tabular-nums min-h-[40px]">
-                    +000
+                <div class="relative flex-1 min-w-0">
+                  <label for="cash-received-input" class="sr-only">Uang diterima (Rupiah)</label>
+                  <span id="cash-unit-prefix" class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">Rp</span>
+                  <input type="text" id="cash-received-input" inputmode="numeric" autocomplete="off"
+                    value="0"
+                    class="w-full pl-9 pr-9 py-2 text-base sm:text-sm font-extrabold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-jeilOrange-500 tabular-nums text-right">
+                  <button type="button" id="btn-clear-cash" aria-label="Reset nominal tunai ke 0"
+                    class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-xs">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                   </button>
                 </div>
 
@@ -727,12 +717,12 @@
 
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script defer src="js/config.js?v=11"></script>
-  <script defer src="js/utils.js?v=11"></script>
-  <script defer src="js/storage.js?v=11"></script>
-  <script defer src="js/qris.js?v=11"></script>
-  <script defer src="js/export.js?v=11"></script>
-  <script defer src="js/ui.js?v=11"></script>
-  <script defer src="js/app.js?v=11"></script>
+  <script defer src="js/config.js?v=12"></script>
+  <script defer src="js/utils.js?v=12"></script>
+  <script defer src="js/storage.js?v=12"></script>
+  <script defer src="js/qris.js?v=12"></script>
+  <script defer src="js/export.js?v=12"></script>
+  <script defer src="js/ui.js?v=12"></script>
+  <script defer src="js/app.js?v=12"></script>
 </body>
 </html>

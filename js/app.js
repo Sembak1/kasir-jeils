@@ -93,15 +93,19 @@ window.KasirJeils = window.KasirJeils || {};
   function setCashReceivedAmount(rupiahAmount) {
     const cashInput = document.getElementById("cash-received-input");
     if (!cashInput) return;
-    cashInput.value = rupiahAmount > 0 ? app.utils.formatNumberID(rupiahAmount) : "";
+    cashInput.value = rupiahAmount > 0 ? app.utils.formatNumberID(rupiahAmount) : "0";
     syncCashInputUI();
   }
 
   function syncCashInputUI() {
     const cashInput = document.getElementById("cash-received-input");
     const clearBtn = document.getElementById("btn-clear-cash");
-    const hasValue = Boolean(cashInput && cashInput.value.trim() !== "");
-    if (clearBtn) clearBtn.classList.toggle("hidden", !hasValue);
+    const amount = getCashReceived();
+    if (clearBtn) clearBtn.classList.toggle("hidden", amount <= 0);
+    if (cashInput) {
+      cashInput.classList.toggle("text-slate-400", amount <= 0);
+      cashInput.classList.toggle("text-slate-800", amount > 0);
+    }
   }
 
   function calculateChange() {
@@ -275,7 +279,7 @@ window.KasirJeils = window.KasirJeils || {};
     const noteInput = document.getElementById("order-note-input");
     const cashInput = document.getElementById("cash-received-input");
     if (noteInput) noteInput.value = "";
-    if (cashInput) cashInput.value = "";
+    if (cashInput) cashInput.value = "0";
     app.ui.renderCart(state.cart, 0);
     app.ui.renderPosMenu(state.menus, state.cart, state.currentCategory, state.searchQuery);
     calculateChange();
@@ -658,46 +662,32 @@ window.KasirJeils = window.KasirJeils || {};
 
     const cashInput = document.getElementById("cash-received-input");
     if (cashInput) {
+      cashInput.addEventListener("focus", function () {
+        if (getCashReceived() === 0) {
+          cashInput.value = "0";
+          window.setTimeout(function () {
+            cashInput.setSelectionRange(0, cashInput.value.length);
+          }, 0);
+        }
+      });
       cashInput.addEventListener("input", function () {
         const digits = app.utils.parseDigits(cashInput.value);
-        cashInput.value = app.utils.formatNumberID(digits);
+        cashInput.value = digits > 0 ? app.utils.formatNumberID(digits) : "0";
         calculateChange();
+      });
+      cashInput.addEventListener("blur", function () {
+        if (getCashReceived() === 0) {
+          cashInput.value = "0";
+        }
+        syncCashInputUI();
       });
     }
 
     const clearCashBtn = document.getElementById("btn-clear-cash");
     if (clearCashBtn) {
       clearCashBtn.addEventListener("click", function () {
-        if (cashInput) {
-          cashInput.value = "";
-          cashInput.focus();
-        }
-        calculateChange();
-      });
-    }
-
-    const cash500Btn = document.getElementById("btn-cash-500");
-    if (cash500Btn) {
-      cash500Btn.addEventListener("click", function () {
-        const current = getCashReceived();
-        setCashReceivedAmount(current + 500);
-        calculateChange();
-      });
-    }
-
-    const cashThousandBtn = document.getElementById("btn-cash-thousand");
-    if (cashThousandBtn) {
-      cashThousandBtn.addEventListener("click", function () {
-        if (!cashInput) return;
-        const current = app.utils.parseDigits(cashInput.value);
-        if (current <= 0) {
-          cashInput.focus();
-          return;
-        }
-        const nextVal = current * 1000;
-        if (nextVal <= 100000000) {
-          cashInput.value = app.utils.formatNumberID(nextVal);
-        }
+        setCashReceivedAmount(0);
+        if (cashInput) cashInput.focus();
         calculateChange();
       });
     }
