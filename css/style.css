@@ -22,6 +22,12 @@ body {
   padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
 }
 
+#cart-scroll-area {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
 /* Optimasi khusus HP mode landscape (layar pendek) */
 @media (orientation: landscape) and (max-height: 520px) {
   #app-header {
