@@ -57,57 +57,60 @@
   <div id="storage-banner" class="hidden bg-rose-50 text-rose-700 border-b border-rose-200 px-4 py-2 text-center text-xs sm:text-sm font-semibold no-print" role="alert"></div>
 
   <!-- Header Utama -->
-  <header class="bg-jeilBlue-900 text-white shadow-lg sticky top-0 z-30 no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3 gap-3">
+  <header id="app-header" class="bg-jeilBlue-900 text-white shadow-lg sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 safe-x">
+      <div class="header-inner flex flex-col lg:flex-row lg:items-center lg:justify-between py-2.5 lg:py-3 gap-2.5 lg:gap-3">
         <!-- Logo & Nama Aplikasi -->
         <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-2xl bg-jeilOrange-500 flex items-center justify-center shadow-md shadow-jeilOrange-500/30 text-white text-xl shrink-0" aria-hidden="true">
+          <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div class="header-logo w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-jeilOrange-500 flex items-center justify-center shadow-md shadow-jeilOrange-500/30 text-white text-lg sm:text-xl shrink-0" aria-hidden="true">
               <i class="fa-solid fa-bowl-food"></i>
             </div>
-            <div>
-              <h1 class="text-xl font-extrabold tracking-tight leading-none">
+            <div class="min-w-0">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-none truncate">
                 Kasir <span class="text-jeilOrange-400">Jeil's</span>
               </h1>
-              <p class="text-[11px] font-medium text-jeilOrange-100 mt-0.5">Soto Ayam dan Sapi</p>
-              <p class="text-[11px] text-blue-200 mt-0.5 flex items-center gap-1.5 tabular-nums">
+              <p class="header-subtitle text-[11px] font-medium text-jeilOrange-100 mt-0.5 truncate">Soto Ayam dan Sapi</p>
+              <p class="header-clock text-[11px] text-blue-200 mt-0.5 flex items-center gap-1.5 tabular-nums">
                 <i class="fa-regular fa-clock text-[10px]" aria-hidden="true"></i>
                 <span id="current-datetime-display">Memuat waktu...</span>
               </p>
             </div>
           </div>
 
-          <!-- Ringkasan Omzet Mobile -->
-          <div class="sm:hidden bg-jeilBlue-800/80 border border-blue-700 px-3 py-1.5 rounded-xl text-right shrink-0">
-            <p class="text-[10px] uppercase tracking-wider text-blue-200 font-medium">Omzet Hari Ini</p>
-            <p id="header-omzet-mobile" class="text-sm font-bold text-jeilOrange-400 tabular-nums">Rp 0</p>
+          <!-- Ringkasan Omzet Mobile & Landscape HP -->
+          <div class="flex items-center gap-2 lg:hidden shrink-0">
+            <div class="bg-jeilBlue-800/80 border border-blue-700 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-right">
+              <p class="text-[9px] sm:text-[10px] uppercase tracking-wider text-blue-200 font-medium leading-tight">Omzet Hari Ini</p>
+              <p id="header-omzet-mobile" class="text-xs sm:text-sm font-bold text-jeilOrange-400 tabular-nums leading-tight">Rp 0</p>
+            </div>
           </div>
         </div>
 
         <!-- Navigasi Tab & Ringkasan Omzet Desktop -->
-        <div class="flex items-center gap-4">
-          <nav class="flex bg-jeilBlue-800/80 p-1 rounded-xl w-full sm:w-auto border border-blue-700/60" role="tablist" aria-label="Navigasi utama">
+        <div class="flex items-center gap-3 lg:gap-4">
+          <nav class="flex bg-jeilBlue-800/80 p-1 rounded-xl w-full lg:w-auto border border-blue-700/60" role="tablist" aria-label="Navigasi utama">
             <button type="button" data-tab="kasir" id="tab-btn-kasir" role="tab" aria-selected="true" aria-controls="tab-kasir"
-              class="tab-btn flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-jeilOrange-500 text-white shadow-sm min-h-[40px]">
+              class="tab-btn flex-1 lg:flex-none px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-1.5 sm:gap-2 bg-jeilOrange-500 text-white shadow-sm min-h-[38px] sm:min-h-[40px] whitespace-nowrap">
               <i class="fa-solid fa-cash-register" aria-hidden="true"></i>
               <span>Kasir</span>
             </button>
             <button type="button" data-tab="menu" id="tab-btn-menu" role="tab" aria-selected="false" aria-controls="tab-menu"
-              class="tab-btn flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-blue-100 hover:text-white hover:bg-jeilBlue-700/50 min-h-[40px]">
+              class="tab-btn flex-1 lg:flex-none px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-1.5 sm:gap-2 text-blue-100 hover:text-white hover:bg-jeilBlue-700/50 min-h-[38px] sm:min-h-[40px] whitespace-nowrap">
               <i class="fa-solid fa-utensils" aria-hidden="true"></i>
               <span>Kelola Menu</span>
             </button>
             <button type="button" data-tab="riwayat" id="tab-btn-riwayat" role="tab" aria-selected="false" aria-controls="tab-riwayat"
-              class="tab-btn flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-blue-100 hover:text-white hover:bg-jeilBlue-700/50 min-h-[40px]">
+              class="tab-btn flex-1 lg:flex-none px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-1.5 sm:gap-2 text-blue-100 hover:text-white hover:bg-jeilBlue-700/50 min-h-[38px] sm:min-h-[40px] whitespace-nowrap">
               <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
-              <span>Riwayat Harian</span>
-              <span id="badge-tx-count" class="bg-blue-950/60 text-jeilOrange-300 text-xs px-1.5 py-0.5 rounded-full font-bold tabular-nums">0</span>
+              <span class="hidden sm:inline">Riwayat Harian</span>
+              <span class="sm:hidden">Riwayat</span>
+              <span id="badge-tx-count" class="bg-blue-950/60 text-jeilOrange-300 text-[11px] sm:text-xs px-1.5 py-0.5 rounded-full font-bold tabular-nums">0</span>
             </button>
           </nav>
 
           <!-- Ringkasan Omzet Desktop -->
-          <div class="hidden sm:flex items-center gap-3 bg-jeilBlue-800/70 border border-blue-700/60 px-4 py-1.5 rounded-xl shrink-0">
+          <div class="hidden lg:flex items-center gap-3 bg-jeilBlue-800/70 border border-blue-700/60 px-4 py-1.5 rounded-xl shrink-0">
             <div class="w-8 h-8 rounded-lg bg-jeilOrange-500/20 text-jeilOrange-400 flex items-center justify-center" aria-hidden="true">
               <i class="fa-solid fa-wallet text-sm"></i>
             </div>
@@ -119,7 +122,7 @@
 
           <!-- Tombol Install PWA (muncul otomatis jika didukung browser) -->
           <button type="button" id="btn-install-pwa"
-            class="hidden px-3 py-2 rounded-xl bg-jeilOrange-500 hover:bg-jeilOrange-600 text-white text-xs font-bold shadow-sm transition items-center gap-1.5 shrink-0 min-h-[40px]"
+            class="hidden px-3 py-2 rounded-xl bg-jeilOrange-500 hover:bg-jeilOrange-600 text-white text-xs font-bold shadow-sm transition items-center gap-1.5 shrink-0 min-h-[38px] sm:min-h-[40px] whitespace-nowrap"
             aria-label="Install aplikasi Kasir Jeil's">
             <i class="fa-solid fa-download" aria-hidden="true"></i>
             <span class="hidden md:inline">Install App</span>
@@ -130,7 +133,7 @@
   </header>
 
   <!-- Konten Utama -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-8 no-print">
+  <main id="app-main" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 safe-x py-5 sm:py-6 pb-24 lg:pb-8 no-print">
 
     <!-- Tab 1: Kasir (POS) -->
     <section id="tab-kasir" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-kasir">
@@ -172,7 +175,7 @@
             </div>
           </div>
 
-          <div id="pos-menu-grid" class="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4" aria-live="polite"></div>
+          <div id="pos-menu-grid" class="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4" aria-live="polite"></div>
 
           <div id="pos-empty-state" class="hidden bg-white rounded-2xl p-10 text-center border border-dashed border-slate-300">
             <div class="w-16 h-16 rounded-full bg-jeilOrange-50 text-jeilOrange-500 flex items-center justify-center mx-auto mb-3 text-2xl" aria-hidden="true">
@@ -186,7 +189,7 @@
         <!-- Kolom Kanan: Panel Keranjang (Desktop) / Drawer (Mobile) -->
         <aside id="cart-panel" aria-label="Keranjang pesanan"
           class="lg:col-span-4 lg:sticky lg:top-24 fixed inset-0 z-40 lg:z-auto hidden lg:block bg-slate-900/50 lg:bg-transparent backdrop-blur-sm lg:backdrop-blur-none transition-opacity">
-          <div class="absolute bottom-0 left-0 right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-full sm:max-w-lg lg:static lg:translate-x-0 lg:max-w-none bg-white rounded-t-3xl lg:rounded-2xl shadow-2xl lg:shadow-sm border border-slate-200/80 flex flex-col max-h-[90dvh] lg:max-h-[calc(100dvh-7rem)] overflow-hidden">
+          <div class="absolute bottom-0 left-0 right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-full sm:max-w-xl lg:static lg:translate-x-0 lg:max-w-none bg-white rounded-t-3xl lg:rounded-2xl shadow-2xl lg:shadow-sm border border-slate-200/80 flex flex-col max-h-[92dvh] lg:max-h-[calc(100dvh-7rem)] overflow-hidden">
 
             <!-- Header Keranjang -->
             <div class="bg-jeilBlue-900 text-white px-5 py-4 flex items-center justify-between">
@@ -333,7 +336,7 @@
       </div>
 
       <!-- Sticky Bottom Bar Khusus Mobile -->
-      <div id="mobile-cart-bar" class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] p-3 z-20 flex items-center justify-between gap-3">
+      <div id="mobile-cart-bar" class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-3 py-2.5 safe-x z-20 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 rounded-xl bg-jeilBlue-900 text-white flex items-center justify-center relative shrink-0" aria-hidden="true">
             <i class="fa-solid fa-basket-shopping text-lg"></i>
@@ -610,7 +613,7 @@
 
   <!-- Modal Pengaturan QRIS Dinamis -->
   <div id="qris-setup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto no-print" role="dialog" aria-modal="true" aria-labelledby="qris-setup-title">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden animate-slide-up my-auto">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden animate-slide-up my-auto max-h-[92dvh] flex flex-col">
       <div class="bg-jeilBlue-900 text-white px-5 py-4 flex items-center justify-between gap-2">
         <h3 id="qris-setup-title" class="font-bold text-base flex items-center gap-2">
           <i class="fa-solid fa-qrcode text-jeilOrange-400" aria-hidden="true"></i>
@@ -622,7 +625,7 @@
         </button>
       </div>
 
-      <div class="p-5 space-y-4">
+      <div class="p-5 space-y-4 overflow-y-auto">
         <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-jeilBlue-900 space-y-1">
           <p class="font-bold">Cara mengambil teks QRIS statis:</p>
           <p class="text-slate-600 leading-relaxed">
@@ -666,15 +669,15 @@
 
   <!-- Modal Layar QRIS Besar untuk Pelanggan -->
   <div id="qris-display-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4 overflow-y-auto no-print" role="dialog" aria-modal="true" aria-labelledby="qris-display-title">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full overflow-hidden animate-slide-up my-auto text-center">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full overflow-hidden animate-slide-up my-auto text-center max-h-[92dvh] flex flex-col">
       <div class="bg-jeilBlue-900 text-white px-5 py-4">
         <p class="text-[11px] uppercase tracking-wider text-blue-200 font-semibold">Scan Pembayaran QRIS</p>
         <h3 id="qris-display-title" class="font-extrabold text-lg leading-tight mt-0.5">Merchant QRIS</h3>
         <p id="qris-display-city" class="text-xs text-jeilOrange-300 mt-0.5"></p>
       </div>
 
-      <div class="p-6 space-y-4">
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 inline-block">
+      <div class="p-5 sm:p-6 space-y-3 sm:space-y-4 overflow-y-auto">
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 sm:p-4 inline-block">
           <div id="qris-modal-box" class="bg-white p-2 rounded-xl shadow-sm"></div>
         </div>
 
