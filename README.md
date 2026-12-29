@@ -1,6 +1,6 @@
 # Kasir Jeil's
 
-Aplikasi web kasir (POS) sisi klien untuk warung **Kasir Jeil's (Spesialis Soto & Minuman Segar)**. Seluruh data menu, transaksi, dan preferensi ukuran kertas disimpan di `localStorage` browser tanpa backend.
+Aplikasi web kasir (POS) sisi klien untuk warung **Kasir Jeil's (Soto Ayam dan Sapi)**. Seluruh data menu, transaksi, dan preferensi ukuran kertas disimpan di `localStorage` browser tanpa backend.
 
 ## Cara Menjalankan
 
