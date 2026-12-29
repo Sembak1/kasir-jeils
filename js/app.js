@@ -56,9 +56,14 @@ window.KasirJeils = window.KasirJeils || {};
     });
 
     if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.protocol === "http:")) {
-      navigator.serviceWorker.register("./sw.js").catch(function () {
-        // Abaikan jika registrasi gagal (mis. mode incognito ketat)
-      });
+      navigator.serviceWorker
+        .register("./sw.js", { updateViaCache: "none" })
+        .then(function (reg) {
+          if (reg && typeof reg.update === "function") reg.update();
+        })
+        .catch(function () {
+          // Abaikan jika registrasi gagal (mis. mode incognito ketat)
+        });
     }
   }
 

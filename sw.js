@@ -1,17 +1,17 @@
-const CACHE_NAME = "kasir-jeils-pwa-v7";
+const CACHE_NAME = "kasir-jeils-pwa-v8";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css",
+  "./css/style.css?v=8",
   "./css/print.css",
-  "./js/config.js",
-  "./js/utils.js",
-  "./js/storage.js",
-  "./js/qris.js",
-  "./js/export.js",
-  "./js/ui.js",
-  "./js/app.js",
+  "./js/config.js?v=8",
+  "./js/utils.js?v=8",
+  "./js/storage.js?v=8",
+  "./js/qris.js?v=8",
+  "./js/export.js?v=8",
+  "./js/ui.js?v=8",
+  "./js/app.js?v=8",
   "./icons/icon.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
@@ -60,9 +60,9 @@ self.addEventListener("fetch", function (event) {
     (request.headers.get("accept") || "").includes("text/html");
 
   if (isHtml) {
-    // Network-first untuk HTML agar pembaruan cepat masuk, fallback ke cache saat offline
+    // Network-first untuk HTML tanpa cache HTTP agar pembaruan cepat masuk, fallback ke cache saat offline
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "no-store" })
         .then(function (response) {
           if (response && response.ok) {
             const copy = response.clone();

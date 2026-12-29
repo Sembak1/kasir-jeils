@@ -33,8 +33,9 @@ body {
 
 /* Fallback vh + dvh untuk Android WebView / APK agar modal & drawer tidak terpotong */
 .sheet-card {
-  max-height: 90vh;
-  max-height: 90dvh;
+  height: auto;
+  max-height: 88vh;
+  max-height: 88dvh;
 }
 
 @media (min-width: 1024px) {
