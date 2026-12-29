@@ -10,7 +10,7 @@ window.KasirJeils = window.KasirJeils || {};
     currentCategory: "Semua",
     searchQuery: "",
     paymentMethod: "Tunai",
-    cashInputMode: "rp",
+    cashInputMode: "ribu",
     paperSize: "58mm",
     qrisPayload: "",
     activeDynamicQris: null,
@@ -111,6 +111,7 @@ window.KasirJeils = window.KasirJeils || {};
     const clearBtn = document.getElementById("btn-clear-cash");
     const thousandBtn = document.getElementById("btn-cash-thousand");
     const prefix = document.getElementById("cash-unit-prefix");
+    const suffix = document.getElementById("cash-unit-suffix");
     const hint = document.getElementById("cash-parsed-hint");
     const modeRpBtn = document.getElementById("cash-mode-rp");
     const modeRibuBtn = document.getElementById("cash-mode-ribu");
@@ -127,9 +128,12 @@ window.KasirJeils = window.KasirJeils || {};
       modeRibuBtn.className = isRibu ? activeModeCls : idleModeCls;
       modeRibuBtn.setAttribute("aria-pressed", String(isRibu));
     }
-    if (prefix) prefix.textContent = isRibu ? "Rb" : "Rp";
+    if (prefix) prefix.textContent = "Rp";
+    if (suffix) suffix.classList.toggle("hidden", !isRibu);
     if (cashInput) {
-      cashInput.placeholder = isRibu ? "0 (contoh: 50 = 50rb)" : "0 (contoh: 50.000)";
+      cashInput.placeholder = isRibu ? "50" : "50.000";
+      cashInput.classList.toggle("pr-20", isRibu);
+      cashInput.classList.toggle("pr-9", !isRibu);
     }
     if (thousandBtn) thousandBtn.classList.toggle("hidden", isRibu);
 
