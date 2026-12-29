@@ -808,6 +808,35 @@ window.KasirJeils = window.KasirJeils || {};
       });
     }
 
+    const resetDailyHistoryBtn = document.getElementById("btn-reset-daily-history");
+    if (resetDailyHistoryBtn) {
+      resetDailyHistoryBtn.addEventListener("click", function () {
+        const selectedDate = getSelectedDate();
+        const filtered = getFilteredTransactions();
+        if (filtered.length === 0) {
+          app.utils.showToast("Tidak ada transaksi pada tanggal ini untuk direset.", "error");
+          return;
+        }
+        openConfirmModal(
+          "Reset Riwayat Harian?",
+          "Semua (" +
+            filtered.length +
+            ") transaksi pada tanggal " +
+            selectedDate +
+            " akan dihapus permanen. Pastikan sudah download Excel/CSV bila perlu.",
+          function () {
+            state.transactions = state.transactions.filter(function (tx) {
+              return tx.date !== selectedDate;
+            });
+            app.storage.saveTransactions(state.transactions);
+            app.ui.updateHeaderStats(state.transactions);
+            app.ui.renderHistory(getFilteredTransactions());
+            app.utils.showToast("Riwayat tanggal " + selectedDate + " berhasil direset!", "success");
+          }
+        );
+      });
+    }
+
     const historyTbody = document.getElementById("history-tbody");
     if (historyTbody) {
       historyTbody.addEventListener("click", function (event) {
