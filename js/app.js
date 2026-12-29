@@ -10,7 +10,6 @@ window.KasirJeils = window.KasirJeils || {};
     currentCategory: "Semua",
     searchQuery: "",
     paymentMethod: "Tunai",
-    cashInputMode: "ribu",
     paperSize: "58mm",
     qrisPayload: "",
     activeDynamicQris: null,
@@ -88,60 +87,21 @@ window.KasirJeils = window.KasirJeils || {};
 
   function getCashReceived() {
     const cashInput = document.getElementById("cash-received-input");
-    const rawNum = app.utils.parseDigits(cashInput && cashInput.value);
-    return state.cashInputMode === "ribu" ? rawNum * 1000 : rawNum;
+    return app.utils.parseDigits(cashInput && cashInput.value);
   }
 
   function setCashReceivedAmount(rupiahAmount) {
     const cashInput = document.getElementById("cash-received-input");
     if (!cashInput) return;
-    if (!rupiahAmount || rupiahAmount <= 0) {
-      cashInput.value = "";
-    } else if (state.cashInputMode === "ribu") {
-      const ribuVal = Math.round(rupiahAmount / 1000);
-      cashInput.value = app.utils.formatNumberID(ribuVal);
-    } else {
-      cashInput.value = app.utils.formatNumberID(rupiahAmount);
-    }
+    cashInput.value = rupiahAmount > 0 ? app.utils.formatNumberID(rupiahAmount) : "";
     syncCashInputUI();
   }
 
   function syncCashInputUI() {
     const cashInput = document.getElementById("cash-received-input");
     const clearBtn = document.getElementById("btn-clear-cash");
-    const thousandBtn = document.getElementById("btn-cash-thousand");
-    const prefix = document.getElementById("cash-unit-prefix");
-    const suffix = document.getElementById("cash-unit-suffix");
-    const hint = document.getElementById("cash-parsed-hint");
-    const modeRpBtn = document.getElementById("cash-mode-rp");
-    const modeRibuBtn = document.getElementById("cash-mode-ribu");
-
-    const isRibu = state.cashInputMode === "ribu";
-    const activeModeCls = "px-2.5 py-1 rounded-md font-bold bg-white text-jeilBlue-900 shadow-sm transition";
-    const idleModeCls = "px-2.5 py-1 rounded-md font-bold text-slate-600 hover:text-jeilBlue-900 transition";
-
-    if (modeRpBtn) {
-      modeRpBtn.className = isRibu ? idleModeCls : activeModeCls;
-      modeRpBtn.setAttribute("aria-pressed", String(!isRibu));
-    }
-    if (modeRibuBtn) {
-      modeRibuBtn.className = isRibu ? activeModeCls : idleModeCls;
-      modeRibuBtn.setAttribute("aria-pressed", String(isRibu));
-    }
-    if (prefix) prefix.textContent = "Rp";
-    if (suffix) suffix.classList.toggle("hidden", !isRibu);
-    if (cashInput) {
-      cashInput.placeholder = isRibu ? "50" : "50.000";
-      cashInput.classList.toggle("pr-20", isRibu);
-      cashInput.classList.toggle("pr-9", !isRibu);
-    }
-    if (thousandBtn) thousandBtn.classList.toggle("hidden", isRibu);
-
     const hasValue = Boolean(cashInput && cashInput.value.trim() !== "");
     if (clearBtn) clearBtn.classList.toggle("hidden", !hasValue);
-
-    const rupiah = getCashReceived();
-    if (hint) hint.textContent = "= " + app.utils.formatRupiah(rupiah);
   }
 
   function calculateChange() {
@@ -716,6 +676,15 @@ window.KasirJeils = window.KasirJeils || {};
       });
     }
 
+    const cash500Btn = document.getElementById("btn-cash-500");
+    if (cash500Btn) {
+      cash500Btn.addEventListener("click", function () {
+        const current = getCashReceived();
+        setCashReceivedAmount(current + 500);
+        calculateChange();
+      });
+    }
+
     const cashThousandBtn = document.getElementById("btn-cash-thousand");
     if (cashThousandBtn) {
       cashThousandBtn.addEventListener("click", function () {
@@ -733,26 +702,10 @@ window.KasirJeils = window.KasirJeils || {};
       });
     }
 
-    document.querySelectorAll("[data-cash-mode]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const nextMode = btn.dataset.cashMode === "ribu" ? "ribu" : "rp";
-        if (nextMode === state.cashInputMode) return;
-        const currentRupiah = getCashReceived();
-        state.cashInputMode = nextMode;
-        if (currentRupiah > 0) {
-          setCashReceivedAmount(currentRupiah);
-        }
-        calculateChange();
-      });
-    });
-
     document.querySelectorAll("[data-quick-cash]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         const val = btn.dataset.quickCash;
         const targetAmount = val === "exact" ? getCartTotal() : Number(val);
-        if (val === "exact" && state.cashInputMode === "ribu" && targetAmount % 1000 !== 0) {
-          state.cashInputMode = "rp";
-        }
         setCashReceivedAmount(targetAmount);
         calculateChange();
       });
