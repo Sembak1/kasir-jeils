@@ -521,7 +521,7 @@ window.KasirJeils = window.KasirJeils || {};
           (dynamicResult.merchantCity ? " • " + dynamicResult.merchantCity : "");
       }
       if (previewAmount) previewAmount.textContent = formatRupiah(total);
-      app.qris.renderQRCode(previewBox, dynamicResult.payload, 148);
+      app.qris.renderQRCode(previewBox, dynamicResult.payload, 108);
       return dynamicResult;
     },
 

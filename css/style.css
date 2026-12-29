@@ -25,6 +25,9 @@ body {
 #cart-scroll-area {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+}
+
+.cart-footer {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
