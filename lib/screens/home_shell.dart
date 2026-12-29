@@ -1,0 +1,749 @@
+import 'package:flutter/material.dart';
+
+import '../models/cart_item.dart';
+import '../models/menu_item.dart';
+import '../models/transaction_record.dart';
+import '../services/database_service.dart';
+import '../services/export_service.dart';
+import '../services/preferences_service.dart';
+import '../utils/currency_formatter.dart';
+import '../utils/qris_converter.dart';
+import '../utils/theme.dart';
+import '../widgets/cart_panel.dart';
+import '../widgets/qris_modals.dart';
+import '../widgets/receipt_dialog.dart';
+import 'history_screen.dart';
+import 'manage_menu_screen.dart';
+import 'pos_screen.dart';
+
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  final _db = DatabaseService.instance;
+  final _prefs = PreferencesService.instance;
+
+  final _searchCtrl = TextEditingController();
+  final _noteCtrl = TextEditingController();
+  final _cashCtrl = TextEditingController();
+
+  bool _loading = true;
+  int _activeTab = 0;
+
+  List<MenuItemModel> _menus = [];
+  List<CartItemModel> _cart = [];
+  List<TransactionRecord> _todayTransactions = [];
+  List<TransactionRecord> _filteredTransactions = [];
+
+  String _selectedCategory = 'Semua';
+  String _searchQuery = '';
+  String _note = '';
+  String _paymentMethod = 'Tunai';
+  int _cashReceived = 0;
+  String _qrisPayload = '';
+  bool _qrisConfirmed = false;
+  String _paperSize = '58mm';
+  late String _selectedDate;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDate = DateTimeUtils.todayDateString();
+    _loadInitialData();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    _noteCtrl.dispose();
+    _cashCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadInitialData() async {
+    final today = DateTimeUtils.todayDateString();
+    final menus = await _db.getMenus();
+    final todayTx = await _db.getTransactionsByDate(today);
+    final qris = await _prefs.getQrisPayload();
+    final paper = await _prefs.getPaperSize();
+
+    if (!mounted) return;
+    setState(() {
+      _menus = menus;
+      _todayTransactions = todayTx;
+      _filteredTransactions = _selectedDate == today ? todayTx : _filteredTransactions;
+      _qrisPayload = qris;
+      _paperSize = paper;
+      _loading = false;
+    });
+  }
+
+  Future<void> _refreshTransactions() async {
+    final today = DateTimeUtils.todayDateString();
+    final todayTx = await _db.getTransactionsByDate(today);
+    final selectedTx = _selectedDate == today
+        ? todayTx
+        : await _db.getTransactionsByDate(_selectedDate);
+    if (!mounted) return;
+    setState(() {
+      _todayTransactions = todayTx;
+      _filteredTransactions = selectedTx;
+    });
+  }
+
+  void _showMessage(String message, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: isError ? AppColors.danger : AppColors.jeilBlue,
+          duration: const Duration(milliseconds: 2200),
+        ),
+      );
+  }
+
+  int get _cartTotal => _cart.fold(0, (sum, item) => sum + item.subtotal);
+  int get _todayOmzet => _todayTransactions.fold(0, (sum, tx) => sum + tx.total);
+
+  void _addMenuToCart(MenuItemModel menu) {
+    setState(() {
+      final idx = _cart.indexWhere((c) => c.menuId == menu.id);
+      if (idx == -1) {
+        _cart.add(CartItemModel.fromMenu(menu));
+      } else {
+        _cart[idx] = _cart[idx].copyWith(qty: _cart[idx].qty + 1);
+      }
+      _qrisConfirmed = false;
+    });
+  }
+
+  void _updateCartQty(String menuId, int delta) {
+    setState(() {
+      final idx = _cart.indexWhere((c) => c.menuId == menuId);
+      if (idx == -1) return;
+      final nextQty = _cart[idx].qty + delta;
+      if (nextQty <= 0) {
+        _cart.removeAt(idx);
+      } else {
+        _cart[idx] = _cart[idx].copyWith(qty: nextQty);
+      }
+      _qrisConfirmed = false;
+    });
+  }
+
+  void _removeCartItem(String menuId) {
+    setState(() {
+      _cart.removeWhere((c) => c.menuId == menuId);
+      _qrisConfirmed = false;
+    });
+  }
+
+  void _clearCart() {
+    setState(() {
+      _cart = [];
+      _note = '';
+      _noteCtrl.clear();
+      _cashReceived = 0;
+      _cashCtrl.clear();
+      _qrisConfirmed = false;
+    });
+  }
+
+  void _setCashAmount(int amount) {
+    final formatted = amount > 0 ? CurrencyUtils.formatNumber(amount) : '';
+    setState(() {
+      _cashReceived = amount;
+      _cashCtrl.value = TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+      );
+    });
+  }
+
+  void _clearCash() {
+    setState(() {
+      _cashReceived = 0;
+      _cashCtrl.clear();
+    });
+  }
+
+  Future<void> _openQrisSetup() async {
+    final result = await showQrisSetupDialog(
+      context: context,
+      currentPayload: _qrisPayload,
+    );
+    if (result == null || result == _qrisPayload) return;
+    await _prefs.setQrisPayload(result);
+    if (!mounted) return;
+    setState(() {
+      _qrisPayload = result;
+      _qrisConfirmed = false;
+    });
+    _showMessage(
+      result.isEmpty ? 'QRIS statis dihapus.' : 'Pengaturan QRIS berhasil disimpan.',
+    );
+  }
+
+  Future<void> _openQrisDisplay() async {
+    final total = _cartTotal;
+    if (_qrisPayload.isEmpty || total <= 0) {
+      _showMessage('Atur QRIS dan tambahkan pesanan terlebih dahulu.', isError: true);
+      return;
+    }
+    final dynamicQris = QrisConverter.toDynamic(_qrisPayload, total);
+    if (!dynamicQris.ok) {
+      _showMessage(dynamicQris.error, isError: true);
+      return;
+    }
+    final confirmed = await showQrisDisplayDialog(
+      context: context,
+      dynamicResult: dynamicQris,
+    );
+    if (confirmed == true && mounted) {
+      setState(() => _qrisConfirmed = true);
+      _showMessage('Pembayaran QRIS ditandai sudah masuk.');
+    }
+  }
+
+  Future<void> _checkout({bool closeSheet = false}) async {
+    final total = _cartTotal;
+    if (_cart.isEmpty || total <= 0) {
+      _showMessage('Keranjang masih kosong.', isError: true);
+      return;
+    }
+
+    int paid = total;
+    int changeAmount = 0;
+    if (_paymentMethod == 'Tunai') {
+      if (_cashReceived < total) {
+        _showMessage('Uang yang diterima masih kurang.', isError: true);
+        return;
+      }
+      paid = _cashReceived;
+      changeAmount = _cashReceived - total;
+    } else {
+      final dynamicQris = QrisConverter.toDynamic(_qrisPayload, total);
+      if (!dynamicQris.ok) {
+        _showMessage(dynamicQris.error, isError: true);
+        return;
+      }
+      if (!_qrisConfirmed) {
+        _showMessage('Centang konfirmasi pembayaran QRIS terlebih dahulu.', isError: true);
+        return;
+      }
+    }
+
+    final today = DateTimeUtils.todayDateString();
+    final txNumber = await _db.generateNextTxNumber(today);
+    final txId = 'tx_${DateTime.now().millisecondsSinceEpoch}';
+    final totalItems = _cart.fold(0, (sum, item) => sum + item.qty);
+
+    final record = TransactionRecord(
+      id: txId,
+      txNumber: txNumber,
+      date: today,
+      time: DateTimeUtils.currentTimeWib(),
+      method: _paymentMethod,
+      note: _note.trim(),
+      total: total,
+      paid: paid,
+      changeAmount: changeAmount,
+      totalItems: totalItems,
+      items: _cart
+          .map(
+            (c) => TransactionItemRecord(
+              transactionId: txId,
+              menuId: c.menuId,
+              name: c.name,
+              price: c.price,
+              qty: c.qty,
+            ),
+          )
+          .toList(),
+    );
+
+    await _db.insertTransaction(record);
+    await _refreshTransactions();
+    _clearCart();
+
+    if (closeSheet && mounted) {
+      Navigator.of(context).pop();
+    }
+    _showMessage('Transaksi #$txNumber berhasil disimpan!');
+    if (mounted) {
+      await showReceiptDialog(
+        context: context,
+        transaction: record,
+        paperSize: _paperSize,
+        onPaperSizeChanged: (size) async {
+          await _prefs.setPaperSize(size);
+          if (mounted) setState(() => _paperSize = size);
+        },
+      );
+    }
+  }
+
+  void _openMobileCartSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            void syncBoth(VoidCallback action) {
+              setState(action);
+              if (sheetContext.mounted) {
+                setSheetState(() {});
+              }
+            }
+
+            final height = MediaQuery.of(ctx).size.height * 0.88;
+            return Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+              child: SizedBox(
+                height: height,
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+                  child: CartPanel(
+                    cart: _cart,
+                    note: _note,
+                    paymentMethod: _paymentMethod,
+                    cashReceived: _cashReceived,
+                    qrisPayload: _qrisPayload,
+                    qrisConfirmed: _qrisConfirmed,
+                    noteController: _noteCtrl,
+                    cashController: _cashCtrl,
+                    onClose: () => Navigator.of(sheetContext).pop(),
+                    onClearCart: () => syncBoth(_clearCart),
+                    onUpdateQty: (id, delta) => syncBoth(() => _updateCartQty(id, delta)),
+                    onRemoveItem: (id) => syncBoth(() => _removeCartItem(id)),
+                    onNoteChanged: (val) => syncBoth(() => _note = val),
+                    onPaymentMethodChanged: (m) => syncBoth(() {
+                      _paymentMethod = m;
+                      _qrisConfirmed = false;
+                    }),
+                    onCashChanged: (amount) {
+                      _setCashAmount(amount);
+                      if (sheetContext.mounted) setSheetState(() {});
+                    },
+                    onClearCash: () => syncBoth(_clearCash),
+                    onQrisConfirmedChanged: (v) => syncBoth(() => _qrisConfirmed = v),
+                    onOpenQrisSetup: () async {
+                      await _openQrisSetup();
+                      if (sheetContext.mounted) setSheetState(() {});
+                    },
+                    onOpenQrisDisplay: () async {
+                      await _openQrisDisplay();
+                      if (sheetContext.mounted) setSheetState(() {});
+                    },
+                    onCheckout: () => _checkout(closeSheet: true),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _saveMenu(MenuItemModel menu) async {
+    await _db.upsertMenu(menu);
+    final menus = await _db.getMenus();
+    if (!mounted) return;
+    setState(() => _menus = menus);
+    _showMessage('Menu "${menu.name}" tersimpan.');
+  }
+
+  Future<void> _deleteMenu(String id) async {
+    await _db.deleteMenu(id);
+    final menus = await _db.getMenus();
+    if (!mounted) return;
+    setState(() {
+      _menus = menus;
+      _cart.removeWhere((c) => c.menuId == id);
+    });
+    _showMessage('Menu berhasil dihapus.');
+  }
+
+  Future<void> _restoreDefaultMenus() async {
+    await _db.restoreDefaultMenus();
+    final menus = await _db.getMenus();
+    if (!mounted) return;
+    setState(() => _menus = menus);
+    _showMessage('11 menu default berhasil dipulihkan.');
+  }
+
+  Future<void> _changeHistoryDate(String newDate) async {
+    final list = await _db.getTransactionsByDate(newDate);
+    if (!mounted) return;
+    setState(() {
+      _selectedDate = newDate;
+      _filteredTransactions = list;
+    });
+  }
+
+  Future<void> _deleteTransaction(String id) async {
+    await _db.deleteTransaction(id);
+    await _refreshTransactions();
+    _showMessage('Transaksi dihapus.');
+  }
+
+  Future<void> _resetDailyHistory() async {
+    final count = await _db.deleteTransactionsByDate(_selectedDate);
+    await _refreshTransactions();
+    _showMessage(
+      count > 0
+          ? '$count transaksi pada ${DateTimeUtils.formatDisplayDate(_selectedDate)} berhasil dihapus.'
+          : 'Tidak ada transaksi yang dihapus.',
+    );
+  }
+
+  Future<void> _exportDailyCsv() async {
+    if (_filteredTransactions.isEmpty) {
+      _showMessage('Belum ada transaksi pada tanggal ini untuk diunduh.', isError: true);
+      return;
+    }
+    try {
+      await ExportService.exportDailyCsv(
+        transactions: _filteredTransactions,
+        selectedDate: _selectedDate,
+      );
+      _showMessage('File CSV siap dibagikan/disimpan.');
+    } catch (_) {
+      _showMessage('Gagal mengekspor laporan CSV.', isError: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.of(context).size.width >= 680;
+    return Scaffold(
+      backgroundColor: AppColors.jeilBlue,
+      bottomNavigationBar: wide ? null : _buildBottomNav(),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _buildTopHeader(),
+            Expanded(
+              child: Container(
+                color: AppColors.background,
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : IndexedStack(
+                      index: _activeTab,
+                      children: [
+                        PosScreen(
+                          menus: _menus,
+                          cart: _cart,
+                          selectedCategory: _selectedCategory,
+                          searchQuery: _searchQuery,
+                          note: _note,
+                          paymentMethod: _paymentMethod,
+                          cashReceived: _cashReceived,
+                          qrisPayload: _qrisPayload,
+                          qrisConfirmed: _qrisConfirmed,
+                          searchController: _searchCtrl,
+                          noteController: _noteCtrl,
+                          cashController: _cashCtrl,
+                          onCategoryChanged: (cat) => setState(() => _selectedCategory = cat),
+                          onSearchChanged: (q) => setState(() => _searchQuery = q),
+                          onAddMenu: _addMenuToCart,
+                          onOpenMobileCart: _openMobileCartSheet,
+                          onClearCart: _clearCart,
+                          onUpdateQty: _updateCartQty,
+                          onRemoveItem: _removeCartItem,
+                          onNoteChanged: (v) => setState(() => _note = v),
+                          onPaymentMethodChanged: (m) => setState(() {
+                            _paymentMethod = m;
+                            _qrisConfirmed = false;
+                          }),
+                          onCashChanged: _setCashAmount,
+                          onClearCash: _clearCash,
+                          onQrisConfirmedChanged: (v) => setState(() => _qrisConfirmed = v),
+                          onOpenQrisSetup: _openQrisSetup,
+                          onOpenQrisDisplay: _openQrisDisplay,
+                          onCheckout: () => _checkout(closeSheet: false),
+                        ),
+                        ManageMenuScreen(
+                          menus: _menus,
+                          onSaveMenu: _saveMenu,
+                          onDeleteMenu: _deleteMenu,
+                          onRestoreDefaults: _restoreDefaultMenus,
+                        ),
+                        HistoryScreen(
+                          selectedDate: _selectedDate,
+                          transactions: _filteredTransactions,
+                          onDateChanged: _changeHistoryDate,
+                          onPreviewReceipt: (tx) => showReceiptDialog(
+                            context: context,
+                            transaction: tx,
+                            paperSize: _paperSize,
+                            onPaperSizeChanged: (size) async {
+                              await _prefs.setPaperSize(size);
+                              if (mounted) setState(() => _paperSize = size);
+                            },
+                          ),
+                          onDeleteTransaction: _deleteTransaction,
+                          onExportCsv: _exportDailyCsv,
+                          onResetDailyHistory: _resetDailyHistory,
+                        ),
+                      ],
+                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomNav() {
+    final count = _todayTransactions.length;
+    return NavigationBar(
+      selectedIndex: _activeTab,
+      height: 62,
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: AppColors.orange100,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      onDestinationSelected: (i) {
+        setState(() => _activeTab = i);
+        if (i == 2) _refreshTransactions();
+      },
+      destinations: [
+        const NavigationDestination(
+          icon: Icon(Icons.point_of_sale_outlined),
+          selectedIcon: Icon(Icons.point_of_sale_rounded, color: AppColors.orange700),
+          label: 'Kasir',
+        ),
+        const NavigationDestination(
+          icon: Icon(Icons.restaurant_menu_outlined),
+          selectedIcon: Icon(Icons.restaurant_menu_rounded, color: AppColors.orange700),
+          label: 'Kelola Menu',
+        ),
+        NavigationDestination(
+          icon: Badge(
+            isLabelVisible: count > 0,
+            label: Text('$count'),
+            backgroundColor: AppColors.jeilOrange,
+            child: const Icon(Icons.receipt_long_outlined),
+          ),
+          selectedIcon: Badge(
+            isLabelVisible: count > 0,
+            label: Text('$count'),
+            backgroundColor: AppColors.jeilOrange,
+            child: const Icon(Icons.receipt_long_rounded, color: AppColors.orange700),
+          ),
+          label: 'Riwayat',
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTopHeader() {
+    return Container(
+      color: AppColors.jeilBlue,
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 680;
+          final brand = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.asset(
+                  'assets/icon/logo.png',
+                  width: 38,
+                  height: 38,
+                  semanticLabel: "Logo Kasir Jeil's",
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    "Kasir Jeil's",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w900,
+                      height: 1.1,
+                    ),
+                  ),
+                  Text(
+                    'Soto Ayam dan Sapi',
+                    style: TextStyle(
+                      color: Color(0xFFBFDBFE),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+
+          final omzetChip = Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.blue800,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.white24),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Omzet Hari Ini',
+                  style: TextStyle(color: Color(0xFFBFDBFE), fontSize: 10, fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  CurrencyUtils.formatRupiah(_todayOmzet),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+          );
+
+          final tabs = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _NavTabButton(
+                label: 'Kasir',
+                icon: Icons.point_of_sale_rounded,
+                active: _activeTab == 0,
+                onTap: () => setState(() => _activeTab = 0),
+              ),
+              const SizedBox(width: 6),
+              _NavTabButton(
+                label: 'Kelola Menu',
+                icon: Icons.restaurant_menu_rounded,
+                active: _activeTab == 1,
+                onTap: () => setState(() => _activeTab = 1),
+              ),
+              const SizedBox(width: 6),
+              _NavTabButton(
+                label: 'Riwayat',
+                icon: Icons.receipt_long_rounded,
+                badgeCount: _todayTransactions.length,
+                active: _activeTab == 2,
+                onTap: () {
+                  setState(() => _activeTab = 2);
+                  _refreshTransactions();
+                },
+              ),
+            ],
+          );
+
+          if (wide) {
+            return Row(
+              children: [
+                brand,
+                const Spacer(),
+                tabs,
+                const SizedBox(width: 12),
+                omzetChip,
+              ],
+            );
+          }
+
+          return Row(
+            children: [
+              Expanded(child: brand),
+              omzetChip,
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _NavTabButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final int badgeCount;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _NavTabButton({
+    required this.label,
+    required this.icon,
+    this.badgeCount = 0,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: active ? AppColors.jeilOrange : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: active ? Colors.white : const Color(0xFFDBEAFE),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: active ? Colors.white : const Color(0xFFDBEAFE),
+                ),
+              ),
+              if (badgeCount > 0) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: active ? AppColors.jeilBlue : AppColors.jeilOrange,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '$badgeCount',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
