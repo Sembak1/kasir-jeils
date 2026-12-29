@@ -1,17 +1,17 @@
-const CACHE_NAME = "kasir-jeils-pwa-v8";
+const CACHE_NAME = "kasir-jeils-pwa-v9";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=8",
+  "./css/style.css?v=9",
   "./css/print.css",
-  "./js/config.js?v=8",
-  "./js/utils.js?v=8",
-  "./js/storage.js?v=8",
-  "./js/qris.js?v=8",
-  "./js/export.js?v=8",
-  "./js/ui.js?v=8",
-  "./js/app.js?v=8",
+  "./js/config.js?v=9",
+  "./js/utils.js?v=9",
+  "./js/storage.js?v=9",
+  "./js/qris.js?v=9",
+  "./js/export.js?v=9",
+  "./js/ui.js?v=9",
+  "./js/app.js?v=9",
   "./icons/icon.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png"

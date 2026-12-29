@@ -46,6 +46,16 @@ window.KasirJeils = window.KasirJeils || {};
       return "Rp " + Number(amount || 0).toLocaleString("id-ID");
     },
 
+    formatNumberID(amount) {
+      const num = Math.max(0, Math.floor(Number(amount || 0)));
+      return num > 0 ? num.toLocaleString("id-ID") : "";
+    },
+
+    parseDigits(raw) {
+      const digits = String(raw || "").replace(/\D/g, "");
+      return digits ? parseInt(digits, 10) : 0;
+    },
+
     generateTxNumber(transactions, dateString) {
       const todayTxs = (transactions || []).filter(function (tx) {
         return tx.date === dateString;

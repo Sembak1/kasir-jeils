@@ -49,7 +49,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=9">
   <link rel="stylesheet" href="css/print.css" media="print">
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
@@ -245,23 +245,48 @@
 
               <!-- Input Tunai & Nominal Cepat -->
               <div id="cash-payment-section" class="space-y-2">
-                <div class="relative flex-1">
-                  <label for="cash-received-input" class="sr-only">Uang diterima (Rupiah)</label>
-                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">Rp</span>
-                  <input type="number" id="cash-received-input" inputmode="numeric"
-                    placeholder="Uang diterima" min="0" step="500"
-                    class="w-full pl-9 pr-3 py-2 text-base sm:text-sm font-bold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-jeilOrange-500 tabular-nums">
+                <div class="flex items-center gap-1.5">
+                  <div class="relative flex-1 min-w-0">
+                    <label for="cash-received-input" class="sr-only">Uang diterima</label>
+                    <span id="cash-unit-prefix" class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">Rp</span>
+                    <input type="text" id="cash-received-input" inputmode="numeric" autocomplete="off"
+                      placeholder="0 (contoh: 50.000)"
+                      class="w-full pl-9 pr-8 py-2 text-base sm:text-sm font-bold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-jeilOrange-500 tabular-nums">
+                    <button type="button" id="btn-clear-cash" aria-label="Hapus nominal tunai"
+                      class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-xs">
+                      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                  <button type="button" id="btn-cash-thousand" title="Tambah tiga nol (.000)"
+                    class="shrink-0 px-2.5 py-2 bg-jeilOrange-50 hover:bg-jeilOrange-100 text-jeilOrange-700 border border-jeilOrange-200 rounded-xl text-xs font-extrabold transition tabular-nums min-h-[40px]">
+                    +000
+                  </button>
+                </div>
+
+                <!-- Toggle Mode Satuan: Rupiah / Ribu -->
+                <div class="flex items-center justify-between gap-2 text-[11px]">
+                  <div class="inline-flex bg-slate-200/70 p-0.5 rounded-lg" role="group" aria-label="Mode satuan input tunai">
+                    <button type="button" data-cash-mode="rp" id="cash-mode-rp" aria-pressed="true"
+                      class="px-2.5 py-1 rounded-md font-bold bg-white text-jeilBlue-900 shadow-sm transition">
+                      Rupiah (Rp)
+                    </button>
+                    <button type="button" data-cash-mode="ribu" id="cash-mode-ribu" aria-pressed="false"
+                      class="px-2.5 py-1 rounded-md font-bold text-slate-600 hover:text-jeilBlue-900 transition">
+                      Ribu (×1.000)
+                    </button>
+                  </div>
+                  <span id="cash-parsed-hint" class="text-slate-500 font-semibold tabular-nums truncate">= Rp 0</span>
                 </div>
 
                 <div class="grid grid-cols-4 gap-1.5">
                   <button type="button" data-quick-cash="exact"
                     class="py-2 bg-jeilBlue-100 hover:bg-jeilBlue-200 text-jeilBlue-900 rounded-lg text-[11px] font-bold transition min-h-[38px]">Uang Pas</button>
                   <button type="button" data-quick-cash="20000"
-                    class="py-2 bg-white border border-slate-200 hover:border-jeilOrange-500 hover:bg-jeilOrange-50 rounded-lg text-[11px] font-bold text-slate-700 transition tabular-nums min-h-[38px]">20.000</button>
+                    class="py-2 bg-white border border-slate-200 hover:border-jeilOrange-500 hover:bg-jeilOrange-50 rounded-lg text-[11px] font-bold text-slate-700 transition tabular-nums min-h-[38px]">20rb</button>
                   <button type="button" data-quick-cash="50000"
-                    class="py-2 bg-white border border-slate-200 hover:border-jeilOrange-500 hover:bg-jeilOrange-50 rounded-lg text-[11px] font-bold text-slate-700 transition tabular-nums min-h-[38px]">50.000</button>
+                    class="py-2 bg-white border border-slate-200 hover:border-jeilOrange-500 hover:bg-jeilOrange-50 rounded-lg text-[11px] font-bold text-slate-700 transition tabular-nums min-h-[38px]">50rb</button>
                   <button type="button" data-quick-cash="100000"
-                    class="py-2 bg-white border border-slate-200 hover:border-jeilOrange-500 hover:bg-jeilOrange-50 rounded-lg text-[11px] font-bold text-slate-700 transition tabular-nums min-h-[38px]">100.000</button>
+                    class="py-2 bg-white border border-slate-200 hover:border-jeilOrange-500 hover:bg-jeilOrange-50 rounded-lg text-[11px] font-bold text-slate-700 transition tabular-nums min-h-[38px]">100rb</button>
                 </div>
 
                 <div class="flex items-center justify-between text-xs pt-1 px-1">
@@ -713,12 +738,12 @@
 
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script defer src="js/config.js?v=8"></script>
-  <script defer src="js/utils.js?v=8"></script>
-  <script defer src="js/storage.js?v=8"></script>
-  <script defer src="js/qris.js?v=8"></script>
-  <script defer src="js/export.js?v=8"></script>
-  <script defer src="js/ui.js?v=8"></script>
-  <script defer src="js/app.js?v=8"></script>
+  <script defer src="js/config.js?v=9"></script>
+  <script defer src="js/utils.js?v=9"></script>
+  <script defer src="js/storage.js?v=9"></script>
+  <script defer src="js/qris.js?v=9"></script>
+  <script defer src="js/export.js?v=9"></script>
+  <script defer src="js/ui.js?v=9"></script>
+  <script defer src="js/app.js?v=9"></script>
 </body>
 </html>

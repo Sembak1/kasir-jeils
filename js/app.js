@@ -10,6 +10,7 @@ window.KasirJeils = window.KasirJeils || {};
     currentCategory: "Semua",
     searchQuery: "",
     paymentMethod: "Tunai",
+    cashInputMode: "rp",
     paperSize: "58mm",
     qrisPayload: "",
     activeDynamicQris: null,
@@ -85,10 +86,63 @@ window.KasirJeils = window.KasirJeils || {};
     });
   }
 
-  function calculateChange() {
+  function getCashReceived() {
     const cashInput = document.getElementById("cash-received-input");
-    const cashReceived = Number((cashInput && cashInput.value) || 0);
-    app.ui.renderChange(state.paymentMethod, getCartTotal(), cashReceived);
+    const rawNum = app.utils.parseDigits(cashInput && cashInput.value);
+    return state.cashInputMode === "ribu" ? rawNum * 1000 : rawNum;
+  }
+
+  function setCashReceivedAmount(rupiahAmount) {
+    const cashInput = document.getElementById("cash-received-input");
+    if (!cashInput) return;
+    if (!rupiahAmount || rupiahAmount <= 0) {
+      cashInput.value = "";
+    } else if (state.cashInputMode === "ribu") {
+      const ribuVal = Math.round(rupiahAmount / 1000);
+      cashInput.value = app.utils.formatNumberID(ribuVal);
+    } else {
+      cashInput.value = app.utils.formatNumberID(rupiahAmount);
+    }
+    syncCashInputUI();
+  }
+
+  function syncCashInputUI() {
+    const cashInput = document.getElementById("cash-received-input");
+    const clearBtn = document.getElementById("btn-clear-cash");
+    const thousandBtn = document.getElementById("btn-cash-thousand");
+    const prefix = document.getElementById("cash-unit-prefix");
+    const hint = document.getElementById("cash-parsed-hint");
+    const modeRpBtn = document.getElementById("cash-mode-rp");
+    const modeRibuBtn = document.getElementById("cash-mode-ribu");
+
+    const isRibu = state.cashInputMode === "ribu";
+    const activeModeCls = "px-2.5 py-1 rounded-md font-bold bg-white text-jeilBlue-900 shadow-sm transition";
+    const idleModeCls = "px-2.5 py-1 rounded-md font-bold text-slate-600 hover:text-jeilBlue-900 transition";
+
+    if (modeRpBtn) {
+      modeRpBtn.className = isRibu ? idleModeCls : activeModeCls;
+      modeRpBtn.setAttribute("aria-pressed", String(!isRibu));
+    }
+    if (modeRibuBtn) {
+      modeRibuBtn.className = isRibu ? activeModeCls : idleModeCls;
+      modeRibuBtn.setAttribute("aria-pressed", String(isRibu));
+    }
+    if (prefix) prefix.textContent = isRibu ? "Rb" : "Rp";
+    if (cashInput) {
+      cashInput.placeholder = isRibu ? "0 (contoh: 50 = 50rb)" : "0 (contoh: 50.000)";
+    }
+    if (thousandBtn) thousandBtn.classList.toggle("hidden", isRibu);
+
+    const hasValue = Boolean(cashInput && cashInput.value.trim() !== "");
+    if (clearBtn) clearBtn.classList.toggle("hidden", !hasValue);
+
+    const rupiah = getCashReceived();
+    if (hint) hint.textContent = "= " + app.utils.formatRupiah(rupiah);
+  }
+
+  function calculateChange() {
+    syncCashInputUI();
+    app.ui.renderChange(state.paymentMethod, getCartTotal(), getCashReceived());
   }
 
   function refreshQrisView() {
@@ -318,7 +372,7 @@ window.KasirJeils = window.KasirJeils || {};
 
     if (state.paymentMethod === "Tunai") {
       const cashInput = document.getElementById("cash-received-input");
-      const cashVal = Number((cashInput && cashInput.value) || 0);
+      const cashVal = getCashReceived();
       if (cashVal < total) {
         app.utils.showToast("Uang tunai yang diterima kurang!", "error");
         if (cashInput) cashInput.focus();
@@ -640,15 +694,62 @@ window.KasirJeils = window.KasirJeils || {};
 
     const cashInput = document.getElementById("cash-received-input");
     if (cashInput) {
-      cashInput.addEventListener("input", calculateChange);
+      cashInput.addEventListener("input", function () {
+        const digits = app.utils.parseDigits(cashInput.value);
+        cashInput.value = app.utils.formatNumberID(digits);
+        calculateChange();
+      });
     }
+
+    const clearCashBtn = document.getElementById("btn-clear-cash");
+    if (clearCashBtn) {
+      clearCashBtn.addEventListener("click", function () {
+        if (cashInput) {
+          cashInput.value = "";
+          cashInput.focus();
+        }
+        calculateChange();
+      });
+    }
+
+    const cashThousandBtn = document.getElementById("btn-cash-thousand");
+    if (cashThousandBtn) {
+      cashThousandBtn.addEventListener("click", function () {
+        if (!cashInput) return;
+        const current = app.utils.parseDigits(cashInput.value);
+        if (current <= 0) {
+          cashInput.focus();
+          return;
+        }
+        const nextVal = current * 1000;
+        if (nextVal <= 100000000) {
+          cashInput.value = app.utils.formatNumberID(nextVal);
+        }
+        calculateChange();
+      });
+    }
+
+    document.querySelectorAll("[data-cash-mode]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const nextMode = btn.dataset.cashMode === "ribu" ? "ribu" : "rp";
+        if (nextMode === state.cashInputMode) return;
+        const currentRupiah = getCashReceived();
+        state.cashInputMode = nextMode;
+        if (currentRupiah > 0) {
+          setCashReceivedAmount(currentRupiah);
+        }
+        calculateChange();
+      });
+    });
 
     document.querySelectorAll("[data-quick-cash]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         const val = btn.dataset.quickCash;
-        if (cashInput) {
-          cashInput.value = val === "exact" ? String(getCartTotal()) : val;
+        const targetAmount = val === "exact" ? getCartTotal() : Number(val);
+        if (val === "exact" && state.cashInputMode === "ribu" && targetAmount % 1000 !== 0) {
+          state.cashInputMode = "rp";
         }
+        setCashReceivedAmount(targetAmount);
         calculateChange();
       });
     });
@@ -839,6 +940,7 @@ window.KasirJeils = window.KasirJeils || {};
     setupPwa();
     app.ui.renderCategoryButtons(state.currentCategory);
     app.ui.renderPaymentMethod(state.paymentMethod);
+    syncCashInputUI();
     app.ui.renderPosMenu(state.menus, state.cart, state.currentCategory, state.searchQuery);
     app.ui.renderCart(state.cart, 0);
     app.ui.renderManageMenu(state.menus);
