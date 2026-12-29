@@ -10,7 +10,6 @@ window.KasirJeils = window.KasirJeils || {};
     currentCategory: "Semua",
     searchQuery: "",
     paymentMethod: "Tunai",
-    cashDigits: "",
     paperSize: "58mm",
     qrisPayload: "",
     activeDynamicQris: null,
@@ -86,57 +85,64 @@ window.KasirJeils = window.KasirJeils || {};
     });
   }
 
-  function formatCashTemplate(rawDigits) {
-    const digits = String(rawDigits || "").replace(/\D/g, "").slice(0, 8);
-    if (!digits) return "00.000";
-    const padded = digits.length < 5 ? digits.padEnd(5, "0") : digits;
-    return padded.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  }
-
-  function getCashCaretPos(formatted, typedCount) {
-    if (typedCount <= 0) return 0;
-    let seen = 0;
-    for (let i = 0; i < formatted.length; i += 1) {
-      if (/\d/.test(formatted[i])) {
-        seen += 1;
-        if (seen === typedCount) return i + 1;
-      }
-    }
-    return formatted.length;
-  }
-
   function getCashReceived() {
-    if (!state.cashDigits) return 0;
-    const padded = state.cashDigits.length < 5 ? state.cashDigits.padEnd(5, "0") : state.cashDigits;
-    return parseInt(padded, 10) || 0;
+    const cashInput = document.getElementById("cash-received-input");
+    return app.utils.parseDigits(cashInput && cashInput.value);
   }
 
   function setCashReceivedAmount(rupiahAmount) {
     const cashInput = document.getElementById("cash-received-input");
-    if (!rupiahAmount || rupiahAmount <= 0) {
-      state.cashDigits = "";
-    } else {
-      state.cashDigits = String(Math.floor(rupiahAmount));
-    }
-    if (cashInput) {
-      cashInput.value = formatCashTemplate(state.cashDigits);
-    }
+    if (!cashInput) return;
+    cashInput.value = rupiahAmount > 0 ? app.utils.formatNumberID(rupiahAmount) : "";
     syncCashInputUI();
   }
 
   function syncCashInputUI() {
     const cashInput = document.getElementById("cash-received-input");
     const clearBtn = document.getElementById("btn-clear-cash");
-    const hasDigits = state.cashDigits.length > 0;
-    if (clearBtn) clearBtn.classList.toggle("hidden", !hasDigits);
-    if (cashInput) {
-      cashInput.classList.toggle("text-slate-400", !hasDigits);
-      cashInput.classList.toggle("text-slate-800", hasDigits);
+    const hasValue = Boolean(cashInput && cashInput.value.trim() !== "");
+    if (clearBtn) clearBtn.classList.toggle("hidden", !hasValue);
+  }
+
+  function renderQuickCashSuggestions() {
+    const container = document.getElementById("quick-cash-buttons");
+    if (!container) return;
+    const total = getCartTotal();
+    const presets = [5000, 10000, 20000, 25000, 30000, 50000, 75000, 100000, 150000, 200000];
+    let suggestions = [];
+
+    if (total > 0) {
+      suggestions = presets.filter(function (amount) {
+        return amount > total;
+      }).slice(0, 3);
     }
+    if (suggestions.length < 3) {
+      const defaults = [20000, 50000, 100000];
+      defaults.forEach(function (amount) {
+        if (suggestions.length < 3 && !suggestions.includes(amount)) {
+          suggestions.push(amount);
+        }
+      });
+    }
+
+    const buttonsHtml = [
+      '<button type="button" data-quick-cash="exact" class="py-2 bg-jeilBlue-100 hover:bg-jeilBlue-200 text-jeilBlue-900 rounded-lg text-[11px] font-bold transition min-h-[38px]">Uang Pas</button>'
+    ];
+    suggestions.forEach(function (amount) {
+      buttonsHtml.push(
+        '<button type="button" data-quick-cash="' +
+          amount +
+          '" class="py-2 bg-white border border-slate-200 hover:border-jeilOrange-500 hover:bg-jeilOrange-50 rounded-lg text-[11px] font-bold text-slate-700 transition tabular-nums min-h-[38px]">' +
+          app.utils.formatNumberID(amount) +
+          "</button>"
+      );
+    });
+    container.innerHTML = buttonsHtml.join("");
   }
 
   function calculateChange() {
     syncCashInputUI();
+    renderQuickCashSuggestions();
     app.ui.renderChange(state.paymentMethod, getCartTotal(), getCashReceived());
   }
 
@@ -688,53 +694,10 @@ window.KasirJeils = window.KasirJeils || {};
 
     const cashInput = document.getElementById("cash-received-input");
     if (cashInput) {
-      function applyCashTemplateAndCaret() {
-        const formatted = formatCashTemplate(state.cashDigits);
-        cashInput.value = formatted;
-        const pos = getCashCaretPos(formatted, state.cashDigits.length);
-        try {
-          cashInput.setSelectionRange(pos, pos);
-        } catch (err) {
-          // Abaikan jika browser menolak setSelectionRange
-        }
+      cashInput.addEventListener("input", function () {
+        const digits = app.utils.parseDigits(cashInput.value);
+        cashInput.value = app.utils.formatNumberID(digits);
         calculateChange();
-      }
-
-      cashInput.addEventListener("focus", function () {
-        const pos = getCashCaretPos(cashInput.value, state.cashDigits.length);
-        window.setTimeout(function () {
-          try {
-            cashInput.setSelectionRange(pos, pos);
-          } catch (err) {
-            // Abaikan jika browser menolak setSelectionRange
-          }
-        }, 0);
-      });
-
-      cashInput.addEventListener("input", function (event) {
-        const type = event.inputType || "";
-        const data = typeof event.data === "string" ? event.data : "";
-
-        if (type === "deleteContentBackward" || type === "deleteContentForward") {
-          state.cashDigits = state.cashDigits.slice(0, -1);
-        } else if (type === "insertText" && data) {
-          const added = data.replace(/\D/g, "");
-          if (added) {
-            state.cashDigits = (state.cashDigits + added).slice(0, 8);
-          }
-        } else if (type === "insertFromPaste") {
-          state.cashDigits = cashInput.value.replace(/\D/g, "").slice(0, 8);
-        } else {
-          // Fallback untuk keyboard Android tertentu
-          const clean = cashInput.value.replace(/\D/g, "");
-          if (clean.length < 5) {
-            state.cashDigits = state.cashDigits.slice(0, -1);
-          } else {
-            state.cashDigits = clean.slice(0, 8);
-          }
-        }
-
-        applyCashTemplateAndCaret();
       });
     }
 
@@ -747,14 +710,17 @@ window.KasirJeils = window.KasirJeils || {};
       });
     }
 
-    document.querySelectorAll("[data-quick-cash]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
+    const quickCashContainer = document.getElementById("quick-cash-buttons");
+    if (quickCashContainer) {
+      quickCashContainer.addEventListener("click", function (event) {
+        const btn = event.target.closest("[data-quick-cash]");
+        if (!btn) return;
         const val = btn.dataset.quickCash;
         const targetAmount = val === "exact" ? getCartTotal() : Number(val);
         setCashReceivedAmount(targetAmount);
         calculateChange();
       });
-    });
+    }
 
     const checkoutBtn = document.getElementById("checkout-btn");
     if (checkoutBtn) checkoutBtn.addEventListener("click", processTransaction);
@@ -943,6 +909,7 @@ window.KasirJeils = window.KasirJeils || {};
     app.ui.renderCategoryButtons(state.currentCategory);
     app.ui.renderPaymentMethod(state.paymentMethod);
     syncCashInputUI();
+    renderQuickCashSuggestions();
     app.ui.renderPosMenu(state.menus, state.cart, state.currentCategory, state.searchQuery);
     app.ui.renderCart(state.cart, 0);
     app.ui.renderManageMenu(state.menus);
