@@ -70,8 +70,8 @@ class ExportService {
       '',
     ].join(';'));
 
-    // UTF-8 BOM ensures Excel opens Indonesian characters & columns cleanly
-    return '\uFEFF${lines.join('\n')}';
+    // Standard UTF-8 CSV without BOM to prevent "ï»¿No" in mobile spreadsheet apps
+    return lines.join('\r\n');
   }
 
   static Future<File> exportDailyCsv({

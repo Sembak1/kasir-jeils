@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kasir_jeils/models/menu_item.dart';
+import 'package:kasir_jeils/models/transaction_record.dart';
+import 'package:kasir_jeils/services/export_service.dart';
 import 'package:kasir_jeils/utils/currency_formatter.dart';
 import 'package:kasir_jeils/utils/qris_converter.dart';
 
@@ -63,6 +65,37 @@ void main() {
       expect(sorted.first.name, 'Soto Ayam Lamongan');
       expect(sorted[3].name, 'Es Teh Manis');
       expect(sorted[6].name, 'Nasi Putih');
+    });
+  });
+
+  group('ExportService', () {
+    test('builds clean CSV header without UTF-8 BOM', () async {
+      final csv = await ExportService.buildCsvContent([
+        const TransactionRecord(
+          id: 'tx_1',
+          txNumber: 'JL-001',
+          date: '2026-12-31',
+          time: '08:19',
+          method: 'Tunai',
+          note: '',
+          total: 5000,
+          paid: 5000,
+          changeAmount: 0,
+          totalItems: 1,
+          items: [
+            TransactionItemRecord(
+              transactionId: 'tx_1',
+              menuId: 'd1',
+              name: 'Es Teh Manis',
+              price: 5000,
+              qty: 1,
+            ),
+          ],
+        ),
+      ]);
+      expect(csv.startsWith('\uFEFF'), isFalse);
+      expect(csv.startsWith('No;No. Nota;Tanggal;Waktu (WIB);'), isTrue);
+      expect(csv.contains('JL-001;2026-12-31;08:19;"Es Teh Manis (1x)";1;"-";Tunai;5000;5000;0'), isTrue);
     });
   });
 }
