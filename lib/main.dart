@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'screens/home_shell.dart';
+import 'screens/splash_screen.dart';
 import 'utils/theme.dart';
 
 void main() {
@@ -26,7 +26,7 @@ class KasirJeilsApp extends StatelessWidget {
       title: "Kasir Jeil's",
       debugShowCheckedModeBanner: false,
       theme: buildKasirJeilsTheme(),
-      home: const HomeShell(),
+      home: const SplashScreen(),
     );
   }
 }

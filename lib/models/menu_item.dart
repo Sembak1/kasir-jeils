@@ -44,6 +44,24 @@ class MenuItemModel {
 
 const List<String> kMenuCategories = ['Soto', 'Minuman', 'Tambahan'];
 
+int menuCategoryOrder(String category) {
+  final index = kMenuCategories.indexOf(category);
+  return index == -1 ? kMenuCategories.length : index;
+}
+
+/// Urutkan Soto, lalu Minuman, lalu Tambahan. Dalam satu kategori urutan
+/// asli (urutan simpan) tetap dipertahankan.
+List<MenuItemModel> sortMenusByCategory(Iterable<MenuItemModel> menus) {
+  final list = menus.toList();
+  final originalIndex = {for (var i = 0; i < list.length; i++) list[i].id: i};
+  list.sort((a, b) {
+    final byCategory = menuCategoryOrder(a.category).compareTo(menuCategoryOrder(b.category));
+    if (byCategory != 0) return byCategory;
+    return originalIndex[a.id]!.compareTo(originalIndex[b.id]!);
+  });
+  return list;
+}
+
 const List<MenuItemModel> kDefaultMenus = [
   MenuItemModel(id: 's1', name: 'Soto Ayam Lamongan', price: 15000, category: 'Soto'),
   MenuItemModel(id: 's2', name: 'Soto Daging Sapi', price: 22000, category: 'Soto'),

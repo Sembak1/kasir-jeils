@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../models/cart_item.dart';
 import '../models/menu_item.dart';
@@ -68,11 +68,11 @@ class PosScreen extends StatelessWidget {
 
   List<MenuItemModel> get _filteredMenus {
     final q = searchQuery.trim().toLowerCase();
-    return menus.where((m) {
+    return sortMenusByCategory(menus.where((m) {
       final matchCat = selectedCategory == 'Semua' || m.category == selectedCategory;
       final matchSearch = q.isEmpty || m.name.toLowerCase().contains(q);
       return matchCat && matchSearch;
-    }).toList();
+    }));
   }
 
   int get _cartTotal => cart.fold(0, (sum, item) => sum + item.subtotal);
@@ -238,7 +238,7 @@ class PosScreen extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 200,
-                    mainAxisExtent: 98,
+                    mainAxisExtent: 104,
                     crossAxisSpacing: 8,
                     mainAxisSpacing: 8,
                   ),
@@ -248,7 +248,8 @@ class PosScreen extends StatelessWidget {
                     return _MenuGridCard(
                       menu: menu,
                       qtyInCart: _qtyForMenu(menu.id),
-                      onTap: () => onAddMenu(menu),
+                      onAdd: () => onAddMenu(menu),
+                      onRemove: () => onUpdateQty(menu.id, -1),
                     );
                   },
                 ),
@@ -354,12 +355,14 @@ class PosScreen extends StatelessWidget {
 class _MenuGridCard extends StatelessWidget {
   final MenuItemModel menu;
   final int qtyInCart;
-  final VoidCallback onTap;
+  final VoidCallback onAdd;
+  final VoidCallback onRemove;
 
   const _MenuGridCard({
     required this.menu,
     required this.qtyInCart,
-    required this.onTap,
+    required this.onAdd,
+    required this.onRemove,
   });
 
   @override
@@ -369,7 +372,7 @@ class _MenuGridCard extends StatelessWidget {
       color: inCart ? AppColors.orange50 : Colors.white,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        onTap: onTap,
+        onTap: onAdd,
         borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.fromLTRB(10, 9, 8, 8),
@@ -433,40 +436,138 @@ class _MenuGridCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      CurrencyUtils.formatRupiah(menu.price),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.jeilBlue,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        CurrencyUtils.formatRupiah(menu.price),
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.jeilBlue,
+                        ),
                       ),
                     ),
                   ),
-                  Container(
-                    constraints: const BoxConstraints(minWidth: 26),
-                    height: 26,
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: inCart ? AppColors.jeilOrange : AppColors.blue50,
-                      borderRadius: BorderRadius.circular(8),
+                  const SizedBox(width: 4),
+                  if (inCart)
+                    _QtyStepper(
+                      qty: qtyInCart,
+                      menuName: menu.name,
+                      onAdd: onAdd,
+                      onRemove: onRemove,
+                    )
+                  else
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: AppColors.blue50,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: const Icon(Icons.add_rounded, size: 19, color: AppColors.blue600),
                     ),
-                    child: inCart
-                        ? Text(
-                            '$qtyInCart×',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          )
-                        : const Icon(Icons.add_rounded, size: 17, color: AppColors.blue600),
-                  ),
                 ],
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QtyStepper extends StatelessWidget {
+  final int qty;
+  final String menuName;
+  final VoidCallback onAdd;
+  final VoidCallback onRemove;
+
+  const _QtyStepper({
+    required this.qty,
+    required this.menuName,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 32,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.jeilOrange),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _StepButton(
+            icon: Icons.remove_rounded,
+            tooltip: 'Kurangi $menuName',
+            onTap: onRemove,
+            background: Colors.white,
+            foreground: AppColors.orange700,
+            radius: const BorderRadius.horizontal(left: Radius.circular(9)),
+          ),
+          SizedBox(
+            width: 24,
+            child: Text(
+              '$qty',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+          _StepButton(
+            icon: Icons.add_rounded,
+            tooltip: 'Tambah $menuName',
+            onTap: onAdd,
+            background: AppColors.jeilOrange,
+            foreground: Colors.white,
+            radius: const BorderRadius.horizontal(right: Radius.circular(9)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final Color background;
+  final Color foreground;
+  final BorderRadius radius;
+
+  const _StepButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    required this.background,
+    required this.foreground,
+    required this.radius,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: background,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: SizedBox(
+            width: 30,
+            height: 30,
+            child: Icon(icon, size: 18, color: foreground),
           ),
         ),
       ),

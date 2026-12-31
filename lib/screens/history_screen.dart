@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/transaction_record.dart';
 import '../utils/currency_formatter.dart';
 import '../utils/theme.dart';
+import '../widgets/confirm_dialog.dart';
 
 class HistoryScreen extends StatelessWidget {
   final String selectedDate;
@@ -49,61 +50,43 @@ class HistoryScreen extends StatelessWidget {
   }
 
   Future<void> _confirmDeleteTx(BuildContext context, TransactionRecord tx) async {
-    final ok = await showDialog<bool>(
+    final ok = await showConfirmDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('Hapus Transaksi?', style: TextStyle(fontWeight: FontWeight.w800)),
-        content: Text('Nota #${tx.txNumber} (${CurrencyUtils.formatRupiah(tx.total)}) akan dihapus.'),
-        actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            child: const Text('Hapus', style: TextStyle(fontWeight: FontWeight.w700)),
-          ),
-        ],
-      ),
+      icon: Icons.delete_outline_rounded,
+      tone: AppColors.danger,
+      toneBackground: AppColors.dangerBg,
+      title: 'Hapus Transaksi?',
+      message: 'Transaksi ini akan dihapus permanen dari riwayat.',
+      details: [
+        ConfirmDetail('No. Nota', '#${tx.txNumber}'),
+        ConfirmDetail('Metode', tx.method),
+        ConfirmDetail('Total', CurrencyUtils.formatRupiah(tx.total)),
+      ],
+      confirmLabel: 'Ya, Hapus',
     );
-    if (ok == true) {
+    if (ok) {
       await onDeleteTransaction(tx.id);
     }
   }
 
   Future<void> _confirmResetDaily(BuildContext context) async {
     final formatted = DateTimeUtils.formatDisplayDate(selectedDate);
-    final ok = await showDialog<bool>(
+    final ok = await showConfirmDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text(
-          'Reset Riwayat Harian?',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-        content: Text(
-          'Semua transaksi tanggal $formatted (${transactions.length} nota) akan dihapus. Transaksi pada tanggal lain tidak ikut terhapus.',
-        ),
-        actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            child: const Text('Reset Tanggal Ini', style: TextStyle(fontWeight: FontWeight.w700)),
-          ),
-        ],
-      ),
+      icon: Icons.delete_sweep_rounded,
+      tone: AppColors.danger,
+      toneBackground: AppColors.dangerBg,
+      title: 'Reset Riwayat Harian?',
+      message: 'Semua transaksi pada tanggal terpilih akan dihapus permanen.',
+      details: [
+        ConfirmDetail('Tanggal', formatted),
+        ConfirmDetail('Jumlah Nota', '${transactions.length} nota'),
+        ConfirmDetail('Total Omzet', CurrencyUtils.formatRupiah(_totalOmzet)),
+      ],
+      note: 'Transaksi pada tanggal lain tidak ikut terhapus. Sebaiknya Export CSV dulu jika perlu cadangan.',
+      confirmLabel: 'Ya, Reset',
     );
-    if (ok == true) {
+    if (ok) {
       await onResetDailyHistory();
     }
   }
@@ -449,7 +432,7 @@ class _SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -467,18 +450,21 @@ class _SummaryCard extends StatelessWidget {
                   color: tintBg,
                   borderRadius: BorderRadius.circular(7),
                 ),
-                child: Icon(icon, size: 14, color: tintFg),
+                child: Icon(icon, size: 13, color: tintFg),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 5),
               Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textMuted,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                 ),
               ),

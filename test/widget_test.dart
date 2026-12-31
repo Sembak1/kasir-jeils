@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kasir_jeils/models/menu_item.dart';
 import 'package:kasir_jeils/utils/currency_formatter.dart';
 import 'package:kasir_jeils/utils/qris_converter.dart';
 
@@ -44,6 +45,24 @@ void main() {
           '00020101021153033605802ID5912KASIR JEIL S6008SURABAYA63040000';
       final parsed = QrisConverter.validateAndParse(bad);
       expect(parsed.ok, isFalse);
+    });
+  });
+
+  group('sortMenusByCategory', () {
+    test('orders Soto, then Minuman, then Tambahan preserving inner order', () {
+      final sorted = sortMenusByCategory(kDefaultMenus);
+      final categories = sorted.map((m) => m.category).toList();
+      expect(
+        categories,
+        [
+          'Soto', 'Soto', 'Soto',
+          'Minuman', 'Minuman', 'Minuman',
+          'Tambahan', 'Tambahan', 'Tambahan', 'Tambahan', 'Tambahan',
+        ],
+      );
+      expect(sorted.first.name, 'Soto Ayam Lamongan');
+      expect(sorted[3].name, 'Es Teh Manis');
+      expect(sorted[6].name, 'Nasi Putih');
     });
   });
 }
