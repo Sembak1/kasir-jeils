@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/cart_item.dart';
@@ -6,8 +8,8 @@ import '../models/transaction_record.dart';
 import '../services/database_service.dart';
 import '../services/export_service.dart';
 import '../services/preferences_service.dart';
+import '../services/qris_notification_service.dart';
 import '../utils/currency_formatter.dart';
-import '../utils/qris_converter.dart';
 import '../utils/theme.dart';
 import '../widgets/cart_panel.dart';
 import '../widgets/qris_modals.dart';
@@ -23,13 +25,17 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   final _db = DatabaseService.instance;
   final _prefs = PreferencesService.instance;
+  final _notifService = QrisNotificationService.instance;
 
   final _searchCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
   final _cashCtrl = TextEditingController();
+
+  StreamSubscription<IncomingPaymentNotification>? _notifSub;
+  VoidCallback? _sheetRefresh;
 
   bool _loading = true;
   int _activeTab = 0;
@@ -44,40 +50,81 @@ class _HomeShellState extends State<HomeShell> {
   String _note = '';
   String _paymentMethod = 'Tunai';
   int _cashReceived = 0;
-  String _qrisPayload = '';
   bool _qrisConfirmed = false;
+  bool _notifPermissionGranted = false;
+  IncomingPaymentNotification? _matchedQrisNotif;
   String _paperSize = '58mm';
   late String _selectedDate;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _selectedDate = DateTimeUtils.todayDateString();
+    _notifService.startListening();
+    _notifSub = _notifService.stream.listen(_handleIncomingNotification);
     _loadInitialData();
   }
 
   @override
   void dispose() {
+    _notifSub?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _searchCtrl.dispose();
     _noteCtrl.dispose();
     _cashCtrl.dispose();
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshNotifPermission();
+    }
+  }
+
+  Future<void> _refreshNotifPermission() async {
+    final granted = await _notifService.isPermissionGranted();
+    if (!mounted) return;
+    setState(() => _notifPermissionGranted = granted);
+    _sheetRefresh?.call();
+  }
+
+  void _handleIncomingNotification(IncomingPaymentNotification notif) {
+    if (!mounted) return;
+    final total = _cartTotal;
+    if (notif.isLikelyIncoming && notif.parsedAmount != null && total > 0 && notif.parsedAmount == total) {
+      setState(() {
+        _matchedQrisNotif = notif;
+        if (_paymentMethod == 'QRIS') {
+          _qrisConfirmed = true;
+        }
+      });
+      _sheetRefresh?.call();
+      _showMessage(
+        'Notif BCA masuk: ${CurrencyUtils.formatRupiah(notif.parsedAmount!)}',
+      );
+    } else if (notif.isLikelyIncoming && notif.parsedAmount != null) {
+      _showMessage(
+        'Notif BCA diterima: ${CurrencyUtils.formatRupiah(notif.parsedAmount!)}',
+      );
+    }
+  }
+
   Future<void> _loadInitialData() async {
     final today = DateTimeUtils.todayDateString();
     final menus = await _db.getMenus();
     final todayTx = await _db.getTransactionsByDate(today);
-    final qris = await _prefs.getQrisPayload();
     final paper = await _prefs.getPaperSize();
+    final notifGranted = await _notifService.isPermissionGranted();
 
     if (!mounted) return;
     setState(() {
       _menus = menus;
       _todayTransactions = todayTx;
       _filteredTransactions = _selectedDate == today ? todayTx : _filteredTransactions;
-      _qrisPayload = qris;
       _paperSize = paper;
+      _notifPermissionGranted = notifGranted;
       _loading = false;
     });
   }
@@ -120,6 +167,7 @@ class _HomeShellState extends State<HomeShell> {
         _cart[idx] = _cart[idx].copyWith(qty: _cart[idx].qty + 1);
       }
       _qrisConfirmed = false;
+      _matchedQrisNotif = null;
     });
   }
 
@@ -134,6 +182,7 @@ class _HomeShellState extends State<HomeShell> {
         _cart[idx] = _cart[idx].copyWith(qty: nextQty);
       }
       _qrisConfirmed = false;
+      _matchedQrisNotif = null;
     });
   }
 
@@ -141,6 +190,7 @@ class _HomeShellState extends State<HomeShell> {
     setState(() {
       _cart.removeWhere((c) => c.menuId == menuId);
       _qrisConfirmed = false;
+      _matchedQrisNotif = null;
     });
   }
 
@@ -152,6 +202,7 @@ class _HomeShellState extends State<HomeShell> {
       _cashReceived = 0;
       _cashCtrl.clear();
       _qrisConfirmed = false;
+      _matchedQrisNotif = null;
     });
   }
 
@@ -174,39 +225,29 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<void> _openQrisSetup() async {
-    final result = await showQrisSetupDialog(
+    await showQrisSetupDialog(
       context: context,
-      currentPayload: _qrisPayload,
+      currentCartTotal: _cartTotal,
+      onPermissionChanged: _refreshNotifPermission,
     );
-    if (result == null || result == _qrisPayload) return;
-    await _prefs.setQrisPayload(result);
-    if (!mounted) return;
-    setState(() {
-      _qrisPayload = result;
-      _qrisConfirmed = false;
-    });
-    _showMessage(
-      result.isEmpty ? 'QRIS statis dihapus.' : 'Pengaturan QRIS berhasil disimpan.',
-    );
+    await _refreshNotifPermission();
   }
 
   Future<void> _openQrisDisplay() async {
     final total = _cartTotal;
-    if (_qrisPayload.isEmpty || total <= 0) {
-      _showMessage('Atur QRIS dan tambahkan pesanan terlebih dahulu.', isError: true);
-      return;
-    }
-    final dynamicQris = QrisConverter.toDynamic(_qrisPayload, total);
-    if (!dynamicQris.ok) {
-      _showMessage(dynamicQris.error, isError: true);
+    if (total <= 0) {
+      _showMessage('Tambahkan pesanan terlebih dahulu.', isError: true);
       return;
     }
     final confirmed = await showQrisDisplayDialog(
       context: context,
-      dynamicResult: dynamicQris,
+      amount: total,
+      initialNotifMatched: _matchedQrisNotif != null && _matchedQrisNotif!.parsedAmount == total,
+      initialMatchedNotif: _matchedQrisNotif,
     );
     if (confirmed == true && mounted) {
       setState(() => _qrisConfirmed = true);
+      _sheetRefresh?.call();
       _showMessage('Pembayaran QRIS ditandai sudah masuk.');
     }
   }
@@ -228,11 +269,6 @@ class _HomeShellState extends State<HomeShell> {
       paid = _cashReceived;
       changeAmount = _cashReceived - total;
     } else {
-      final dynamicQris = QrisConverter.toDynamic(_qrisPayload, total);
-      if (!dynamicQris.ok) {
-        _showMessage(dynamicQris.error, isError: true);
-        return;
-      }
       if (!_qrisConfirmed) {
         _showMessage('Centang konfirmasi pembayaran QRIS terlebih dahulu.', isError: true);
         return;
@@ -300,6 +336,9 @@ class _HomeShellState extends State<HomeShell> {
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
+            _sheetRefresh = () {
+              if (sheetContext.mounted) setSheetState(() {});
+            };
             void syncBoth(VoidCallback action) {
               setState(action);
               if (sheetContext.mounted) {
@@ -319,8 +358,9 @@ class _HomeShellState extends State<HomeShell> {
                     note: _note,
                     paymentMethod: _paymentMethod,
                     cashReceived: _cashReceived,
-                    qrisPayload: _qrisPayload,
                     qrisConfirmed: _qrisConfirmed,
+                    notifPermissionGranted: _notifPermissionGranted,
+                    matchedQrisNotif: _matchedQrisNotif,
                     noteController: _noteCtrl,
                     cashController: _cashCtrl,
                     onClose: () => Navigator.of(sheetContext).pop(),
@@ -330,7 +370,7 @@ class _HomeShellState extends State<HomeShell> {
                     onNoteChanged: (val) => syncBoth(() => _note = val),
                     onPaymentMethodChanged: (m) => syncBoth(() {
                       _paymentMethod = m;
-                      _qrisConfirmed = false;
+                      _qrisConfirmed = m == 'QRIS' && _matchedQrisNotif != null;
                     }),
                     onCashChanged: (amount) {
                       _setCashAmount(amount);
@@ -354,7 +394,7 @@ class _HomeShellState extends State<HomeShell> {
           },
         );
       },
-    );
+    ).whenComplete(() => _sheetRefresh = null);
   }
 
   Future<void> _saveMenu(MenuItemModel menu) async {
@@ -452,8 +492,9 @@ class _HomeShellState extends State<HomeShell> {
                           note: _note,
                           paymentMethod: _paymentMethod,
                           cashReceived: _cashReceived,
-                          qrisPayload: _qrisPayload,
                           qrisConfirmed: _qrisConfirmed,
+                          notifPermissionGranted: _notifPermissionGranted,
+                          matchedQrisNotif: _matchedQrisNotif,
                           searchController: _searchCtrl,
                           noteController: _noteCtrl,
                           cashController: _cashCtrl,
@@ -467,7 +508,7 @@ class _HomeShellState extends State<HomeShell> {
                           onNoteChanged: (v) => setState(() => _note = v),
                           onPaymentMethodChanged: (m) => setState(() {
                             _paymentMethod = m;
-                            _qrisConfirmed = false;
+                            _qrisConfirmed = m == 'QRIS' && _matchedQrisNotif != null;
                           }),
                           onCashChanged: _setCashAmount,
                           onClearCash: _clearCash,

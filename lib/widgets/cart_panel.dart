@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../models/cart_item.dart';
+import '../services/qris_notification_service.dart';
 import '../utils/currency_formatter.dart';
-import '../utils/qris_converter.dart';
 import '../utils/theme.dart';
+import 'qris_modals.dart';
 
 class CartPanel extends StatelessWidget {
   final List<CartItemModel> cart;
   final String note;
   final String paymentMethod;
   final int cashReceived;
-  final String qrisPayload;
   final bool qrisConfirmed;
+  final bool notifPermissionGranted;
+  final IncomingPaymentNotification? matchedQrisNotif;
   final TextEditingController noteController;
   final TextEditingController cashController;
   final VoidCallback? onClose;
@@ -35,8 +36,9 @@ class CartPanel extends StatelessWidget {
     required this.note,
     required this.paymentMethod,
     required this.cashReceived,
-    required this.qrisPayload,
     required this.qrisConfirmed,
+    required this.notifPermissionGranted,
+    this.matchedQrisNotif,
     required this.noteController,
     required this.cashController,
     this.onClose,
@@ -59,10 +61,7 @@ class CartPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final total = _total;
-    final dynamicQris = (paymentMethod == 'QRIS' && qrisPayload.isNotEmpty && total > 0)
-        ? QrisConverter.toDynamic(qrisPayload, total)
-        : null;
-    final canCheckout = _canCheckout(total, dynamicQris);
+    final canCheckout = _canCheckout(total);
 
     return Container(
       color: AppColors.surface,
@@ -98,7 +97,7 @@ class CartPanel extends StatelessWidget {
                   if (paymentMethod == 'Tunai')
                     _buildCashSection(total)
                   else
-                    _buildQrisSection(total, dynamicQris),
+                    _buildQrisSection(total),
                 ],
               ),
             ),
@@ -109,12 +108,12 @@ class CartPanel extends StatelessWidget {
     );
   }
 
-  bool _canCheckout(int total, QrisDynamicResult? dynamicQris) {
+  bool _canCheckout(int total) {
     if (cart.isEmpty || total <= 0) return false;
     if (paymentMethod == 'Tunai') {
       return cashReceived >= total;
     }
-    return dynamicQris != null && dynamicQris.ok && qrisConfirmed;
+    return qrisConfirmed;
   }
 
   Widget _buildHeader() {
@@ -460,78 +459,8 @@ class CartPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildQrisSection(int total, QrisDynamicResult? dynamicQris) {
-    final parsedStatic =
-        qrisPayload.trim().isNotEmpty ? QrisConverter.validateAndParse(qrisPayload) : null;
-
-    if (parsedStatic == null || !parsedStatic.ok) {
-      return Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Column(
-          children: [
-            const Icon(Icons.qr_code_scanner_rounded, size: 32, color: AppColors.jeilBlue),
-            const SizedBox(height: 6),
-            const Text(
-              'QRIS toko belum diatur',
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 13.5,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Simpan string QRIS statis sekali saja agar aplikasi dapat membuat nominal otomatis secara offline.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 10),
-            FilledButton.icon(
-              onPressed: onOpenQrisSetup,
-              icon: const Icon(Icons.settings_rounded, size: 17),
-              label: const Text('Pengaturan QRIS', style: TextStyle(fontWeight: FontWeight.w700)),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.jeilBlue,
-                minimumSize: const Size.fromHeight(44),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (total <= 0 || dynamicQris == null || !dynamicQris.ok) {
-      return Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.info_outline_rounded, color: AppColors.jeilBlue, size: 20),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Merchant: ${parsedStatic.merchantName}. Tambahkan menu untuk membuat QRIS dinamis.',
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-              ),
-            ),
-            TextButton(
-              onPressed: onOpenQrisSetup,
-              child: const Text('Atur', style: TextStyle(fontWeight: FontWeight.w700)),
-            ),
-          ],
-        ),
-      );
-    }
+  Widget _buildQrisSection(int total) {
+    final hasMatch = matchedQrisNotif != null && total > 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -547,22 +476,20 @@ class CartPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               GestureDetector(
-                onTap: onOpenQrisDisplay,
+                onTap: total > 0 ? onOpenQrisDisplay : null,
                 child: Container(
-                  width: 108,
-                  height: 108,
-                  padding: const EdgeInsets.all(4),
+                  width: 96,
+                  height: 122,
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.border),
                   ),
-                  child: QrImageView(
-                    data: dynamicQris.payload,
-                    version: QrVersions.auto,
-                    size: 100,
-                    backgroundColor: Colors.white,
-                    errorCorrectionLevel: QrErrorCorrectLevel.M,
+                  clipBehavior: Clip.antiAlias,
+                  child: Image.asset(
+                    kStaticQrisAsset,
+                    fit: BoxFit.cover,
+                    semanticLabel: 'QRIS Statis Asli JIELS CHICKEN',
                   ),
                 ),
               ),
@@ -571,28 +498,47 @@ class CartPanel extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      dynamicQris.merchantName,
-                      maxLines: 2,
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppColors.successBg,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Text(
+                            'QRIS Statis Asli',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.success,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    const Text(
+                      kStaticQrisMerchant,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
                         color: AppColors.textPrimary,
                       ),
                     ),
-                    if (dynamicQris.merchantCity.isNotEmpty)
-                      Text(
-                        dynamicQris.merchantCity,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
-                      ),
+                    const Text(
+                      'BCA • $kStaticQrisNmid',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                    ),
                     const SizedBox(height: 6),
                     Text(
-                      CurrencyUtils.formatRupiah(dynamicQris.amount),
+                      total > 0 ? CurrencyUtils.formatRupiah(total) : 'Rp 0',
                       style: const TextStyle(
-                        fontSize: 15,
+                        fontSize: 16,
                         fontWeight: FontWeight.w900,
                         color: AppColors.jeilBlue,
                       ),
@@ -603,7 +549,7 @@ class CartPanel extends StatelessWidget {
                       runSpacing: 6,
                       children: [
                         FilledButton.icon(
-                          onPressed: onOpenQrisDisplay,
+                          onPressed: total > 0 ? onOpenQrisDisplay : null,
                           icon: const Icon(Icons.open_in_full_rounded, size: 14),
                           label: const Text('Perbesar QR', style: TextStyle(fontSize: 11.5)),
                           style: FilledButton.styleFrom(
@@ -613,14 +559,15 @@ class CartPanel extends StatelessWidget {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
                         ),
-                        OutlinedButton(
+                        OutlinedButton.icon(
                           onPressed: onOpenQrisSetup,
+                          icon: const Icon(Icons.notifications_active_outlined, size: 14),
+                          label: const Text('Notif BCA', style: TextStyle(fontSize: 11.5)),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             minimumSize: const Size(0, 34),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
-                          child: const Text('Ubah', style: TextStyle(fontSize: 11.5)),
                         ),
                       ],
                     ),
@@ -628,6 +575,62 @@ class CartPanel extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        InkWell(
+          onTap: onOpenQrisSetup,
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: hasMatch
+                  ? AppColors.successBg
+                  : (notifPermissionGranted ? AppColors.blue50 : AppColors.orange50),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: hasMatch
+                    ? AppColors.success.withOpacity(0.45)
+                    : (notifPermissionGranted
+                        ? AppColors.blue100
+                        : AppColors.jeilOrange.withOpacity(0.45)),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  hasMatch
+                      ? Icons.verified_rounded
+                      : (notifPermissionGranted
+                          ? Icons.notifications_active_rounded
+                          : Icons.notifications_off_outlined),
+                  size: 17,
+                  color: hasMatch
+                      ? AppColors.success
+                      : (notifPermissionGranted ? AppColors.jeilBlue : AppColors.orange700),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    hasMatch
+                        ? 'Notif BCA masuk: ${CurrencyUtils.formatRupiah(matchedQrisNotif!.parsedAmount ?? total)} (${matchedQrisNotif!.formattedTime})'
+                        : (notifPermissionGranted
+                            ? (total > 0
+                                ? 'Menunggu notif BCA ${CurrencyUtils.formatRupiah(total)}...'
+                                : 'Pembaca notif BCA aktif')
+                            : 'Akses notif BCA belum aktif. Ketuk untuk atur.'),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: hasMatch
+                          ? AppColors.success
+                          : (notifPermissionGranted ? AppColors.jeilBlue : AppColors.orange700),
+                    ),
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textMuted),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 8),

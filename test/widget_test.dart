@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kasir_jeils/models/menu_item.dart';
 import 'package:kasir_jeils/models/transaction_record.dart';
 import 'package:kasir_jeils/services/export_service.dart';
+import 'package:kasir_jeils/services/qris_notification_service.dart';
 import 'package:kasir_jeils/utils/currency_formatter.dart';
 import 'package:kasir_jeils/utils/qris_converter.dart';
 
@@ -96,6 +97,38 @@ void main() {
       expect(csv.startsWith('\uFEFF'), isFalse);
       expect(csv.startsWith('No;No. Nota;Tanggal;Waktu (WIB);'), isTrue);
       expect(csv.contains('JL-001;2026-12-31;08:19;"Es Teh Manis (1x)";1;"-";Tunai;5000;5000;0'), isTrue);
+    });
+  });
+
+  group('QrisNotificationService', () {
+    test('parses Indonesian Rupiah amounts accurately from BCA notification text', () {
+      expect(
+        QrisNotificationService.parseRupiahAmount('Pembayaran QRIS sebesar Rp 35.000 diterima'),
+        35000,
+      );
+      expect(
+        QrisNotificationService.parseRupiahAmount('Dana masuk Rp15.000,00 di JIELS CHICKEN'),
+        15000,
+      );
+      expect(
+        QrisNotificationService.parseRupiahAmount('Received IDR 22,500.00 via QRIS'),
+        22500,
+      );
+      expect(
+        QrisNotificationService.parseRupiahAmount('QRIS Rp. 5.000 berhasil'),
+        5000,
+      );
+    });
+
+    test('distinguishes incoming payments from outgoing transfers', () {
+      expect(
+        QrisNotificationService.isLikelyIncomingPayment('Pembayaran QRIS Rp 15.000 diterima'),
+        isTrue,
+      );
+      expect(
+        QrisNotificationService.isLikelyIncomingPayment('Transfer ke Budi sebesar Rp 50.000 berhasil'),
+        isFalse,
+      );
     });
   });
 }

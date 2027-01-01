@@ -2,6 +2,7 @@
 
 import '../models/cart_item.dart';
 import '../models/menu_item.dart';
+import '../services/qris_notification_service.dart';
 import '../utils/currency_formatter.dart';
 import '../utils/theme.dart';
 import '../widgets/cart_panel.dart';
@@ -14,8 +15,9 @@ class PosScreen extends StatelessWidget {
   final String note;
   final String paymentMethod;
   final int cashReceived;
-  final String qrisPayload;
   final bool qrisConfirmed;
+  final bool notifPermissionGranted;
+  final IncomingPaymentNotification? matchedQrisNotif;
   final TextEditingController searchController;
   final TextEditingController noteController;
   final TextEditingController cashController;
@@ -44,8 +46,9 @@ class PosScreen extends StatelessWidget {
     required this.note,
     required this.paymentMethod,
     required this.cashReceived,
-    required this.qrisPayload,
     required this.qrisConfirmed,
+    required this.notifPermissionGranted,
+    this.matchedQrisNotif,
     required this.searchController,
     required this.noteController,
     required this.cashController,
@@ -105,8 +108,9 @@ class PosScreen extends StatelessWidget {
                   note: note,
                   paymentMethod: paymentMethod,
                   cashReceived: cashReceived,
-                  qrisPayload: qrisPayload,
                   qrisConfirmed: qrisConfirmed,
+                  notifPermissionGranted: notifPermissionGranted,
+                  matchedQrisNotif: matchedQrisNotif,
                   noteController: noteController,
                   cashController: cashController,
                   onClearCart: onClearCart,

@@ -28,3 +28,4 @@ flutter:
   assets:
     - assets/icon/logo.png
     - assets/icon/icon-512.png
+    - assets/qris/qris_static.jpg
