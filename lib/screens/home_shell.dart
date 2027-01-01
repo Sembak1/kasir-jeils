@@ -36,6 +36,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   StreamSubscription<IncomingPaymentNotification>? _notifSub;
   VoidCallback? _sheetRefresh;
+  bool _paymentPopupOpen = false;
 
   bool _loading = true;
   int _activeTab = 0;
@@ -92,8 +93,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   void _handleIncomingNotification(IncomingPaymentNotification notif) {
     if (!mounted) return;
+    if (!notif.isLikelyIncoming || notif.parsedAmount == null) return;
+
     final total = _cartTotal;
-    if (notif.isLikelyIncoming && notif.parsedAmount != null && total > 0 && notif.parsedAmount == total) {
+    final matches = total > 0 && notif.parsedAmount == total;
+    if (matches) {
       setState(() {
         _matchedQrisNotif = notif;
         if (_paymentMethod == 'QRIS') {
@@ -101,14 +105,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         }
       });
       _sheetRefresh?.call();
-      _showMessage(
-        'Notif BCA masuk: ${CurrencyUtils.formatRupiah(notif.parsedAmount!)}',
-      );
-    } else if (notif.isLikelyIncoming && notif.parsedAmount != null) {
-      _showMessage(
-        'Notif BCA diterima: ${CurrencyUtils.formatRupiah(notif.parsedAmount!)}',
-      );
     }
+
+    if (_paymentPopupOpen) return;
+    _paymentPopupOpen = true;
+    showPaymentReceivedPopup(
+      context: context,
+      notification: notif,
+      cartTotal: total,
+      matchesCartTotal: matches,
+    ).whenComplete(() {
+      _paymentPopupOpen = false;
+    });
   }
 
   Future<void> _loadInitialData() async {

@@ -620,3 +620,166 @@ class _QrisDisplayDialogState extends State<_QrisDisplayDialog> {
     );
   }
 }
+
+/// Pop-up notifikasi pembayaran QRIS / BCA yang baru masuk.
+Future<void> showPaymentReceivedPopup({
+  required BuildContext context,
+  required IncomingPaymentNotification notification,
+  required int cartTotal,
+  required bool matchesCartTotal,
+}) {
+  final amount = notification.parsedAmount;
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    builder: (ctx) => Dialog(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 58,
+                  height: 58,
+                  decoration: const BoxDecoration(
+                    color: AppColors.successBg,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.verified_rounded,
+                    color: AppColors.success,
+                    size: 32,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                matchesCartTotal ? 'Pembayaran QRIS Masuk!' : 'Notif Pembayaran BCA',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              if (amount != null)
+                Text(
+                  CurrencyUtils.formatRupiah(amount),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.success,
+                  ),
+                ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            kStaticQrisMerchant,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${notification.formattedTime} WIB',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      notification.text,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (cartTotal > 0) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: matchesCartTotal ? AppColors.successBg : AppColors.orange50,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: matchesCartTotal
+                          ? AppColors.success.withOpacity(0.4)
+                          : AppColors.jeilOrange.withOpacity(0.45),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        matchesCartTotal ? Icons.check_circle_rounded : Icons.info_outline_rounded,
+                        size: 16,
+                        color: matchesCartTotal ? AppColors.success : AppColors.orange700,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          matchesCartTotal
+                              ? 'Cocok dengan total pesanan (${CurrencyUtils.formatRupiah(cartTotal)}).'
+                              : 'Berbeda dengan total pesanan (${CurrencyUtils.formatRupiah(cartTotal)}). Periksa kembali.',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: matchesCartTotal ? AppColors.success : AppColors.orange700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                style: FilledButton.styleFrom(
+                  backgroundColor: matchesCartTotal ? AppColors.success : AppColors.jeilBlue,
+                  minimumSize: const Size.fromHeight(46),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text(
+                  'OK, Mengerti',
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
