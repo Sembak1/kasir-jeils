@@ -475,31 +475,15 @@ class CartPanel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
+              const Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.successBg,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Text(
-                      'QRIS Statis Asli',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.success,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       '$kStaticQrisMerchant • BCA',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w800,
                         color: AppColors.textPrimary,
                       ),
@@ -523,7 +507,7 @@ class CartPanel extends StatelessWidget {
                       kStaticQrisAsset,
                       width: double.infinity,
                       fit: BoxFit.contain,
-                      semanticLabel: 'QRIS Statis Asli JIELS CHICKEN',
+                      semanticLabel: 'QRIS JIELS CHICKEN',
                     ),
                   ),
                 ),

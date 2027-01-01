@@ -170,11 +170,11 @@ class _QrisSettingsDialogState extends State<_QrisSettingsDialog> with WidgetsBi
                                 ),
                                 SizedBox(height: 4),
                                 Text(
-                                  'QRIS Statis Asli (100% tidak diubah)',
+                                  'BCA',
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.success,
+                                    color: AppColors.blue800,
                                   ),
                                 ),
                               ],
@@ -489,7 +489,7 @@ class _QrisDisplayDialogState extends State<_QrisDisplayDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'QRIS Statis Asli',
+                          'QRIS Pembayaran',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
@@ -521,7 +521,7 @@ class _QrisDisplayDialogState extends State<_QrisDisplayDialog> {
                 child: Image.asset(
                   kStaticQrisAsset,
                   fit: BoxFit.contain,
-                  semanticLabel: 'QRIS Statis Asli JIELS CHICKEN',
+                  semanticLabel: 'QRIS JIELS CHICKEN',
                 ),
               ),
               const SizedBox(height: 12),
