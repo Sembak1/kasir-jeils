@@ -109,7 +109,7 @@ class _QrisSettingsDialogState extends State<_QrisSettingsDialog> with WidgetsBi
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
-                      'QRIS Statis & Notif BCA',
+                      'Pengaturan Notif BCA',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -622,14 +622,17 @@ class _QrisDisplayDialogState extends State<_QrisDisplayDialog> {
 }
 
 /// Pop-up notifikasi pembayaran QRIS / BCA yang baru masuk.
-Future<void> showPaymentReceivedPopup({
+/// Mengembalikan `true` jika pengguna memilih tombol "Lihat Struk".
+Future<bool> showPaymentReceivedPopup({
   required BuildContext context,
   required IncomingPaymentNotification notification,
   required int cartTotal,
   required bool matchesCartTotal,
-}) {
+  String? completedTxNumber,
+}) async {
   final amount = notification.parsedAmount;
-  return showDialog<void>(
+  final autoCompleted = completedTxNumber != null && completedTxNumber.isNotEmpty;
+  final result = await showDialog<bool>(
     context: context,
     barrierDismissible: true,
     builder: (ctx) => Dialog(
@@ -662,7 +665,9 @@ Future<void> showPaymentReceivedPopup({
               ),
               const SizedBox(height: 12),
               Text(
-                matchesCartTotal ? 'Pembayaran QRIS Masuk!' : 'Notif Pembayaran BCA',
+                (matchesCartTotal || autoCompleted)
+                    ? 'Pembayaran QRIS Masuk!'
+                    : 'Notif Pembayaran BCA',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 18,
@@ -726,7 +731,33 @@ Future<void> showPaymentReceivedPopup({
                   ],
                 ),
               ),
-              if (cartTotal > 0) ...[
+              if (autoCompleted) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.successBg,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.success.withOpacity(0.45)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.check_circle_rounded, size: 17, color: AppColors.success),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Transaksi #$completedTxNumber selesai & otomatis masuk ke Riwayat.',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.success,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else if (cartTotal > 0) ...[
                 const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -764,22 +795,54 @@ Future<void> showPaymentReceivedPopup({
                 ),
               ],
               const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                style: FilledButton.styleFrom(
-                  backgroundColor: matchesCartTotal ? AppColors.success : AppColors.jeilBlue,
-                  minimumSize: const Size.fromHeight(46),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              if (autoCompleted)
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(ctx).pop(false),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.textSecondary,
+                          side: const BorderSide(color: AppColors.border),
+                          minimumSize: const Size.fromHeight(46),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: const Text('Tutup', style: TextStyle(fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => Navigator.of(ctx).pop(true),
+                        icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                        label: const Text('Lihat Struk', style: TextStyle(fontWeight: FontWeight.w800)),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.success,
+                          minimumSize: const Size.fromHeight(46),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              else
+                FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: matchesCartTotal ? AppColors.success : AppColors.jeilBlue,
+                    minimumSize: const Size.fromHeight(46),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: const Text(
+                    'OK, Mengerti',
+                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+                  ),
                 ),
-                child: const Text(
-                  'OK, Mengerti',
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
-                ),
-              ),
             ],
           ),
         ),
       ),
     ),
   );
+  return result ?? false;
 }

@@ -560,83 +560,87 @@ class CartPanel extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: onOpenQrisSetup,
-                      icon: const Icon(Icons.notifications_active_outlined, size: 16),
-                      label: const Text(
-                        'Notif BCA',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        minimumSize: const Size(0, 38),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                  if (kEnableNotifListener) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: onOpenQrisSetup,
+                        icon: const Icon(Icons.notifications_active_outlined, size: 16),
+                        label: const Text(
+                          'Notif BCA',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          minimumSize: const Size(0, 38),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 8),
-        InkWell(
-          onTap: onOpenQrisSetup,
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: hasMatch
-                  ? AppColors.successBg
-                  : (notifPermissionGranted ? AppColors.blue50 : AppColors.orange50),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
+        if (kEnableNotifListener) ...[
+          const SizedBox(height: 8),
+          InkWell(
+            onTap: onOpenQrisSetup,
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
                 color: hasMatch
-                    ? AppColors.success.withOpacity(0.45)
-                    : (notifPermissionGranted
-                        ? AppColors.blue100
-                        : AppColors.jeilOrange.withOpacity(0.45)),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  hasMatch
-                      ? Icons.verified_rounded
-                      : (notifPermissionGranted
-                          ? Icons.notifications_active_rounded
-                          : Icons.notifications_off_outlined),
-                  size: 17,
+                    ? AppColors.successBg
+                    : (notifPermissionGranted ? AppColors.blue50 : AppColors.orange50),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
                   color: hasMatch
-                      ? AppColors.success
-                      : (notifPermissionGranted ? AppColors.jeilBlue : AppColors.orange700),
+                      ? AppColors.success.withOpacity(0.45)
+                      : (notifPermissionGranted
+                          ? AppColors.blue100
+                          : AppColors.jeilOrange.withOpacity(0.45)),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
+              ),
+              child: Row(
+                children: [
+                  Icon(
                     hasMatch
-                        ? 'Notif BCA masuk: ${CurrencyUtils.formatRupiah(matchedQrisNotif!.parsedAmount ?? total)} (${matchedQrisNotif!.formattedTime})'
+                        ? Icons.verified_rounded
                         : (notifPermissionGranted
-                            ? (total > 0
-                                ? 'Menunggu notif BCA ${CurrencyUtils.formatRupiah(total)}...'
-                                : 'Pembaca notif BCA aktif')
-                            : 'Akses notif BCA belum aktif. Ketuk untuk atur.'),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: hasMatch
-                          ? AppColors.success
-                          : (notifPermissionGranted ? AppColors.jeilBlue : AppColors.orange700),
+                            ? Icons.notifications_active_rounded
+                            : Icons.notifications_off_outlined),
+                    size: 17,
+                    color: hasMatch
+                        ? AppColors.success
+                        : (notifPermissionGranted ? AppColors.jeilBlue : AppColors.orange700),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      hasMatch
+                          ? 'Notif BCA masuk: ${CurrencyUtils.formatRupiah(matchedQrisNotif!.parsedAmount ?? total)} (${matchedQrisNotif!.formattedTime})'
+                          : (notifPermissionGranted
+                              ? (total > 0
+                                  ? 'Menunggu notif BCA ${CurrencyUtils.formatRupiah(total)}...'
+                                  : 'Pembaca notif BCA aktif')
+                              : 'Akses notif BCA belum aktif. Ketuk untuk atur.'),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: hasMatch
+                            ? AppColors.success
+                            : (notifPermissionGranted ? AppColors.jeilBlue : AppColors.orange700),
+                      ),
                     ),
                   ),
-                ),
-                const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textMuted),
-              ],
+                  const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textMuted),
+                ],
+              ),
             ),
           ),
-        ),
+        ],
         const SizedBox(height: 8),
         InkWell(
           onTap: () => onQrisConfirmedChanged(!qrisConfirmed),

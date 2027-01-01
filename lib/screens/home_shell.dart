@@ -37,6 +37,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   StreamSubscription<IncomingPaymentNotification>? _notifSub;
   VoidCallback? _sheetRefresh;
   bool _paymentPopupOpen = false;
+  bool _qrisDisplayOpen = false;
+  bool _qrisSettingsOpen = false;
+  bool _cartSheetOpen = false;
+  bool _autoCompletingQris = false;
 
   bool _loading = true;
   int _activeTab = 0;
@@ -62,8 +66,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _selectedDate = DateTimeUtils.todayDateString();
-    _notifService.startListening();
-    _notifSub = _notifService.stream.listen(_handleIncomingNotification);
+    if (kEnableNotifListener) {
+      _notifService.startListening();
+      _notifSub = _notifService.stream.listen(_handleIncomingNotification);
+    }
     _loadInitialData();
   }
 
@@ -85,38 +91,85 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   Future<void> _refreshNotifPermission() async {
+    if (!kEnableNotifListener) return;
     final granted = await _notifService.isPermissionGranted();
     if (!mounted) return;
     setState(() => _notifPermissionGranted = granted);
     _sheetRefresh?.call();
   }
 
-  void _handleIncomingNotification(IncomingPaymentNotification notif) {
-    if (!mounted) return;
+  Future<void> _handleIncomingNotification(IncomingPaymentNotification notif) async {
+    if (!mounted || !kEnableNotifListener) return;
     if (!notif.isLikelyIncoming || notif.parsedAmount == null) return;
 
     final total = _cartTotal;
-    final matches = total > 0 && notif.parsedAmount == total;
-    if (matches) {
-      setState(() {
-        _matchedQrisNotif = notif;
-        if (_paymentMethod == 'QRIS') {
-          _qrisConfirmed = true;
+    final matches = _cart.isNotEmpty && total > 0 && notif.parsedAmount == total;
+    final shouldAutoComplete =
+        matches && (_paymentMethod == 'QRIS' || _qrisDisplayOpen) && !_autoCompletingQris;
+
+    if (shouldAutoComplete) {
+      _autoCompletingQris = true;
+      try {
+        final record = await _saveTransactionRecord(
+          method: 'QRIS',
+          total: total,
+          paid: total,
+          changeAmount: 0,
+        );
+        await _refreshTransactions();
+        _clearCart();
+
+        // Tutup modal pengaturan/QRIS/keranjang yang sedang terbuka agar pop-up tampil bersih
+        final nav = Navigator.of(context);
+        if (_qrisSettingsOpen || _qrisDisplayOpen || _cartSheetOpen) {
+          nav.popUntil((route) => route.isFirst);
+          _qrisSettingsOpen = false;
+          _qrisDisplayOpen = false;
+          _cartSheetOpen = false;
         }
-      });
+
+        if (!mounted || _paymentPopupOpen) return;
+        _paymentPopupOpen = true;
+        final wantReceipt = await showPaymentReceivedPopup(
+          context: context,
+          notification: notif,
+          cartTotal: total,
+          matchesCartTotal: true,
+          completedTxNumber: record.txNumber,
+        );
+        _paymentPopupOpen = false;
+
+        if (wantReceipt && mounted) {
+          await showReceiptDialog(
+            context: context,
+            transaction: record,
+            paperSize: _paperSize,
+            onPaperSizeChanged: (size) async {
+              await _prefs.setPaperSize(size);
+              if (mounted) setState(() => _paperSize = size);
+            },
+          );
+        }
+      } finally {
+        _autoCompletingQris = false;
+      }
+      return;
+    }
+
+    if (matches) {
+      setState(() => _matchedQrisNotif = notif);
       _sheetRefresh?.call();
     }
 
-    if (_paymentPopupOpen) return;
+    if (_paymentPopupOpen || !mounted) return;
     _paymentPopupOpen = true;
-    showPaymentReceivedPopup(
+    await showPaymentReceivedPopup(
       context: context,
       notification: notif,
       cartTotal: total,
       matchesCartTotal: matches,
-    ).whenComplete(() {
-      _paymentPopupOpen = false;
-    });
+    );
+    _paymentPopupOpen = false;
   }
 
   Future<void> _loadInitialData() async {
@@ -124,7 +177,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final menus = await _db.getMenus();
     final todayTx = await _db.getTransactionsByDate(today);
     final paper = await _prefs.getPaperSize();
-    final notifGranted = await _notifService.isPermissionGranted();
+    final notifGranted = kEnableNotifListener ? await _notifService.isPermissionGranted() : false;
 
     if (!mounted) return;
     setState(() {
@@ -233,11 +286,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   Future<void> _openQrisSetup() async {
+    if (!kEnableNotifListener) return;
+    _qrisSettingsOpen = true;
     await showQrisSetupDialog(
       context: context,
       currentCartTotal: _cartTotal,
       onPermissionChanged: _refreshNotifPermission,
     );
+    _qrisSettingsOpen = false;
     await _refreshNotifPermission();
   }
 
@@ -247,17 +303,58 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       _showMessage('Tambahkan pesanan terlebih dahulu.', isError: true);
       return;
     }
+    _qrisDisplayOpen = true;
     final confirmed = await showQrisDisplayDialog(
       context: context,
       amount: total,
       initialNotifMatched: _matchedQrisNotif != null && _matchedQrisNotif!.parsedAmount == total,
       initialMatchedNotif: _matchedQrisNotif,
     );
-    if (confirmed == true && mounted) {
+    _qrisDisplayOpen = false;
+    if (confirmed == true && mounted && _cart.isNotEmpty) {
       setState(() => _qrisConfirmed = true);
       _sheetRefresh?.call();
       _showMessage('Pembayaran QRIS ditandai sudah masuk.');
     }
+  }
+
+  Future<TransactionRecord> _saveTransactionRecord({
+    required String method,
+    required int total,
+    required int paid,
+    required int changeAmount,
+  }) async {
+    final today = DateTimeUtils.todayDateString();
+    final txNumber = await _db.generateNextTxNumber(today);
+    final txId = 'tx_${DateTime.now().millisecondsSinceEpoch}';
+    final totalItems = _cart.fold(0, (sum, item) => sum + item.qty);
+
+    final record = TransactionRecord(
+      id: txId,
+      txNumber: txNumber,
+      date: today,
+      time: DateTimeUtils.currentTimeWib(),
+      method: method,
+      note: _note.trim(),
+      total: total,
+      paid: paid,
+      changeAmount: changeAmount,
+      totalItems: totalItems,
+      items: _cart
+          .map(
+            (c) => TransactionItemRecord(
+              transactionId: txId,
+              menuId: c.menuId,
+              name: c.name,
+              price: c.price,
+              qty: c.qty,
+            ),
+          )
+          .toList(),
+    );
+
+    await _db.insertTransaction(record);
+    return record;
   }
 
   Future<void> _checkout({bool closeSheet = false}) async {
@@ -283,43 +380,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       }
     }
 
-    final today = DateTimeUtils.todayDateString();
-    final txNumber = await _db.generateNextTxNumber(today);
-    final txId = 'tx_${DateTime.now().millisecondsSinceEpoch}';
-    final totalItems = _cart.fold(0, (sum, item) => sum + item.qty);
-
-    final record = TransactionRecord(
-      id: txId,
-      txNumber: txNumber,
-      date: today,
-      time: DateTimeUtils.currentTimeWib(),
+    final record = await _saveTransactionRecord(
       method: _paymentMethod,
-      note: _note.trim(),
       total: total,
       paid: paid,
       changeAmount: changeAmount,
-      totalItems: totalItems,
-      items: _cart
-          .map(
-            (c) => TransactionItemRecord(
-              transactionId: txId,
-              menuId: c.menuId,
-              name: c.name,
-              price: c.price,
-              qty: c.qty,
-            ),
-          )
-          .toList(),
     );
-
-    await _db.insertTransaction(record);
     await _refreshTransactions();
     _clearCart();
 
     if (closeSheet && mounted) {
       Navigator.of(context).pop();
     }
-    _showMessage('Transaksi #$txNumber berhasil disimpan!');
+    _showMessage('Transaksi #${record.txNumber} berhasil disimpan!');
     if (mounted) {
       await showReceiptDialog(
         context: context,
@@ -334,6 +407,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   void _openMobileCartSheet() {
+    _cartSheetOpen = true;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -402,7 +476,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           },
         );
       },
-    ).whenComplete(() => _sheetRefresh = null);
+    ).whenComplete(() {
+      _sheetRefresh = null;
+      _cartSheetOpen = false;
+    });
   }
 
   Future<void> _saveMenu(MenuItemModel menu) async {

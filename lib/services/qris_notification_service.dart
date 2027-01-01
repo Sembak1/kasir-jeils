@@ -3,6 +3,11 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+const bool kEnableNotifListener = bool.fromEnvironment(
+  'ENABLE_NOTIF_LISTENER',
+  defaultValue: true,
+);
+
 class IncomingPaymentNotification {
   final String id;
   final String packageName;
